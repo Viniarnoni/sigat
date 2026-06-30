@@ -1,4 +1,15 @@
 ﻿import React, { useState, useEffect } from 'react';
+import { 
+  Laptop, 
+  Package, 
+  LayoutDashboard, 
+  Wrench, 
+  ShoppingCart, 
+  Menu, 
+  User,
+  ShieldCheck,
+  Boxes
+} from 'lucide-react';
 
 interface Ativo {
   id: number;
@@ -21,9 +32,11 @@ interface ItemEstoque {
   descricao?: string;
 }
 
+type AbaType = 'dashboard' | 'ativos' | 'estoque' | 'manutencao' | 'compras';
+
 export default function App() {
-  const [abaAtiva, setAbaAtiva] = useState<'ativos' | 'estoque'>('ativos');
-  
+  const [abaAtiva, setAbaAtiva] = useState<AbaType>('ativos');
+
   const [ativos, setAtivos] = useState<Ativo[]>([]);
   const [loadingAtivos, setLoadingAtivos] = useState(true);
   const [editandoAtivo, setEditandoAtivo] = useState<Ativo | null>(null);
@@ -76,7 +89,7 @@ export default function App() {
     try {
       const url = editandoAtivo ? `http://localhost:8000/api/v1/ativos/${editandoAtivo.id}` : 'http://localhost:8000/api/v1/ativos/';
       const method = editandoAtivo ? 'PUT' : 'POST';
-      
+
       const response = await fetch(url, {
         method: method,
         headers: { 'Content-Type': 'application/json' },
@@ -120,7 +133,6 @@ export default function App() {
     e.preventDefault();
     try {
       if (editandoEstoque) {
-        // Rota PATCH exposta pelo seu backend para atualizar quantidade
         const response = await fetch(`http://localhost:8000/api/v1/estoque/${editandoEstoque.id}/quantidade`, {
           method: 'PATCH',
           headers: { 'Content-Type': 'application/json' },
@@ -130,7 +142,7 @@ export default function App() {
           })
         });
         if (response.ok) {
-          alert("Quantidade atualizada com sucesso!");
+          alert("Quantidade updated successfully!");
           setEstoqueForm({ nome: '', quantidade: 0, descricao: '' });
           setEditandoEstoque(null);
           carregarEstoque();
@@ -169,180 +181,281 @@ export default function App() {
     } catch (err) { console.error(err); }
   };
 
+  // Mapeia o rótulo amigável da seção ativa no Header
+  const getTituloAba = () => {
+    switch(abaAtiva) {
+      case 'dashboard': return 'Dashboard Executivo';
+      case 'ativos': return 'Inventário de Máquinas';
+      case 'estoque': return 'Almoxarifado & Consumíveis';
+      case 'manutencao': return 'Ordens de Serviço';
+      case 'compras': return 'Solicitações de Compra';
+      default: return 'SIGAT';
+    }
+  };
+
   return (
-    <div style={{ backgroundColor: '#121214', color: '#e1e1e6', minHeight: '100vh', padding: '30px', fontFamily: 'Arial, sans-serif' }}>
-      <h1 style={{ color: '#ffffff', fontSize: '28px', marginBottom: '25px', fontWeight: 'bold', borderBottom: '2px solid #29292e', paddingBottom: '15px' }}>
-        💻 Painel Integrado - SIGAT
-      </h1>
+    <div style={{ display: 'flex', minHeight: '100vh', backgroundColor: '#0f1115', color: '#e1e1e6', fontFamily: 'Inter, system-ui, sans-serif' }}>
       
-      <div style={{ display: 'flex', gap: '10px', marginBottom: '30px', borderBottom: '1px solid #29292e', paddingBottom: '10px' }}>
-        <button onClick={() => setAbaAtiva('ativos')} style={{ padding: '10px 20px', backgroundColor: abaAtiva === 'ativos' ? '#00875f' : '#202024', color: '#fff', border: 'none', borderRadius: '4px', cursor: 'pointer', fontWeight: 'bold' }}>
-          🖥️ Inventário de Máquinas
-        </button>
-        <button onClick={() => setAbaAtiva('estoque')} style={{ padding: '10px 20px', backgroundColor: abaAtiva === 'estoque' ? '#00875f' : '#202024', color: '#fff', border: 'none', borderRadius: '4px', cursor: 'pointer', fontWeight: 'bold' }}>
-          📦 Estoque de Consumíveis
-        </button>
+      {/* SIDEBAR DESIGN MODERNO (Estilo Zenith Antigo) */}
+      <aside style={{ width: '260px', backgroundColor: '#13151a', borderRight: '1px solid #1f232b', display: 'flex', flexDirection: 'column', padding: '24px 16px' }}>
+        
+        {/* LOGO HEADER */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '0 8px 24px 8px', borderBottom: '1px solid #1f232b', marginBottom: '24px' }}>
+          <div style={{ padding: '8px', borderRadius: '10px', background: 'linear-gradient(135deg, #4f46e5, #06b6d4)', display: 'grid', placeItems: 'center' }}>
+            <Boxes size={20} color="#fff" />
+          </div>
+          <div>
+            <h1 style={{ fontSize: '18px', fontWeight: 'bold', color: '#fff', margin: 0, letterSpacing: '0.5px' }}>SIGAT</h1>
+            <span style={{ fontSize: '11px', color: '#64748b', fontWeight: '500' }}>Gestão de Ativos</span>
+          </div>
+        </div>
+
+        {/* NAVEGAÇÃO INTERNA */}
+        <nav style={{ display: 'flex', flexDirection: 'column', gap: '6px', flex: 1 }}>
+          <button onClick={() => setAbaAtiva('dashboard')} style={{
+            display: 'flex', alignItems: 'center', gap: '12px', width: '100%', padding: '12px', border: 'none', borderRadius: '8px', cursor: 'pointer', fontSize: '14px', fontWeight: '500', transition: 'all 0.2s',
+            backgroundColor: abaAtiva === 'dashboard' ? '#1e222b' : 'transparent', color: abaAtiva === 'dashboard' ? '#38bdf8' : '#94a3b8'
+          }}>
+            <LayoutDashboard size={18} /> Dashboard
+          </button>
+
+          <button onClick={() => setAbaAtiva('ativos')} style={{
+            display: 'flex', alignItems: 'center', gap: '12px', width: '100%', padding: '12px', border: 'none', borderRadius: '8px', cursor: 'pointer', fontSize: '14px', fontWeight: '500', transition: 'all 0.2s',
+            backgroundColor: abaAtiva === 'ativos' ? '#1e222b' : 'transparent', color: abaAtiva === 'ativos' ? '#38bdf8' : '#94a3b8'
+          }}>
+            <Laptop size={18} /> Ativos (Máquinas)
+          </button>
+
+          <button onClick={() => setAbaAtiva('estoque')} style={{
+            display: 'flex', alignItems: 'center', gap: '12px', width: '100%', padding: '12px', border: 'none', borderRadius: '8px', cursor: 'pointer', fontSize: '14px', fontWeight: '500', transition: 'all 0.2s',
+            backgroundColor: abaAtiva === 'estoque' ? '#1e222b' : 'transparent', color: abaAtiva === 'estoque' ? '#38bdf8' : '#94a3b8'
+          }}>
+            <Package size={18} /> Estoque
+          </button>
+
+          <button onClick={() => setAbaAtiva('manutencao')} style={{
+            display: 'flex', alignItems: 'center', gap: '12px', width: '100%', padding: '12px', border: 'none', borderRadius: '8px', cursor: 'pointer', fontSize: '14px', fontWeight: '500', transition: 'all 0.2s',
+            backgroundColor: abaAtiva === 'manutencao' ? '#1e222b' : 'transparent', color: abaAtiva === 'manutencao' ? '#94a3b8' : '#94a3b8'
+          }}>
+            <Wrench size={18} /> Manutenção
+          </button>
+
+          <button onClick={() => setAbaAtiva('compras')} style={{
+            display: 'flex', alignItems: 'center', gap: '12px', width: '100%', padding: '12px', border: 'none', borderRadius: '8px', cursor: 'pointer', fontSize: '14px', fontWeight: '500', transition: 'all 0.2s',
+            backgroundColor: abaAtiva === 'compras' ? '#1e222b' : 'transparent', color: abaAtiva === 'compras' ? '#94a3b8' : '#94a3b8'
+          }}>
+            <ShoppingCart size={18} /> Compras
+          </button>
+        </nav>
+
+        {/* SIDEBAR FOOTER COM PERFIL LOGADO */}
+        <div style={{ marginTop: 'auto', display: 'flex', alignItems: 'center', gap: '12px', padding: '16px 8px 0 8px', borderTop: '1px solid #1f232b' }}>
+          <div style={{ width: '36px', height: '36px', borderRadius: '50%', backgroundColor: '#1e293b', display: 'grid', placeItems: 'center', color: '#38bdf8' }}>
+            <User size={18} />
+          </div>
+          <div>
+            <div style={{ fontSize: '13px', fontWeight: '600', color: '#fff' }}>Vinícius</div>
+            <div style={{ fontSize: '11px', color: '#64748b', display: 'flex', alignItems: 'center', gap: '4px' }}>
+              <ShieldCheck size={12} color="#10b981" /> Administrador
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      {/* ÁREA DE CONTEÚDO PRINCIPAL (DIREITA) */}
+      <div style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
+        
+        {/* TOP BAR / HEADER COMPACTO */}
+        <header style={{ height: '70px', backgroundColor: '#13151a', borderBottom: '1px solid #1f232b', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 32px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+            <Menu size={20} color="#64748b" style={{ cursor: 'pointer' }} />
+            <span style={{ fontSize: '18px', fontWeight: '600', color: '#fff' }}>{getTituloAba()}</span>
+          </div>
+          <div style={{ fontSize: '13px', color: '#64748b', fontWeight: '500' }}>
+            SIGAT — v1.0.0
+          </div>
+        </header>
+
+        {/* VISÕES INTERNAS */}
+        <main style={{ flex: 1, padding: '32px', overflowY: 'auto' }}>
+          
+          {/* ABA 1: MAQUINAS */}
+          {abaAtiva === 'ativos' && (
+            <div>
+              <form onSubmit={handleAtivoSubmit} style={{ backgroundColor: '#13151a', padding: '25px', borderRadius: '12px', border: '1px solid #1f232b', marginBottom: '35px' }}>
+                <h3 style={{ color: '#38bdf8', marginTop: 0, marginBottom: '5px', fontSize: '20px', fontWeight: '600' }}>{editandoAtivo ? "📝 Editar Máquina" : "Cadastrar Nova Máquina"}</h3>
+                <p style={{ fontSize: '12px', color: '#64748b', marginBottom: '20px' }}>* O código de patrimônio será gerenciado pelo servidor.</p>
+
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px', marginBottom: '20px' }}>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '14px', marginBottom: '8px', color: '#94a3b8' }}>Modelo do Equipamento:</label>
+                    <input type="text" value={ativoForm.equipamento} onChange={e => setAtivoForm({...ativoForm, equipamento: e.target.value})} required style={{ width: '100%', padding: '10px', backgroundColor: '#0f1115', border: '1px solid #1f232b', borderRadius: '6px', color: '#fff', boxSizing: 'border-box' }} />
+                  </div>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '14px', marginBottom: '8px', color: '#94a3b8' }}>Usuário Atual (Dono):</label>
+                    <input type="text" value={ativoForm.responsavel} onChange={e => setAtivoForm({...ativoForm, responsavel: e.target.value})} required style={{ width: '100%', padding: '10px', backgroundColor: '#0f1115', border: '1px solid #1f232b', borderRadius: '6px', color: '#fff', boxSizing: 'border-box' }} />
+                  </div>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '14px', marginBottom: '8px', color: '#94a3b8' }}>Setor:</label>
+                    <input type="text" value={ativoForm.setor} onChange={e => setAtivoForm({...ativoForm, setor: e.target.value})} required style={{ width: '100%', padding: '10px', backgroundColor: '#0f1115', border: '1px solid #1f232b', borderRadius: '6px', color: '#fff', boxSizing: 'border-box' }} />
+                  </div>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '14px', marginBottom: '8px', color: '#94a3b8' }}>Status:</label>
+                    <select value={ativoForm.status} onChange={e => setAtivoForm({...ativoForm, status: e.target.value})} style={{ width: '100%', padding: '10px', backgroundColor: '#0f1115', border: '1px solid #1f232b', borderRadius: '6px', color: '#fff', boxSizing: 'border-box' }}>
+                      <option value="EM_USO">Em Uso</option>
+                      <option value="DISPONIVEL">Disponível</option>
+                      <option value="MANUTENCAO">Manutenção</option>
+                    </select>
+                  </div>
+                </div>
+
+                <h4 style={{ color: '#38bdf8', fontSize: '15px', marginBottom: '15px', borderBottom: '1px solid #1f232b', paddingBottom: '5px', fontWeight: '500' }}>🔧 Especificações de Hardware</h4>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '20px', marginBottom: '25px' }}>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '14px', marginBottom: '8px', color: '#94a3b8' }}>Processador:</label>
+                    <input type="text" value={ativoForm.processador} onChange={e => setAtivoForm({...ativoForm, processador: e.target.value})} style={{ width: '100%', padding: '10px', backgroundColor: '#0f1115', border: '1px solid #1f232b', borderRadius: '6px', color: '#fff', boxSizing: 'border-box' }} />
+                  </div>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '14px', marginBottom: '8px', color: '#94a3b8' }}>Memória RAM:</label>
+                    <input type="text" value={ativoForm.memoria_ram} onChange={e => setAtivoForm({...ativoForm, memoria_ram: e.target.value})} style={{ width: '100%', padding: '10px', backgroundColor: '#0f1115', border: '1px solid #1f232b', borderRadius: '6px', color: '#fff', boxSizing: 'border-box' }} />
+                  </div>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '14px', marginBottom: '8px', color: '#94a3b8' }}>Armazenamento:</label>
+                    <input type="text" value={ativoForm.armazenamento} onChange={e => setAtivoForm({...ativoForm, armazenamento: e.target.value})} style={{ width: '100%', padding: '10px', backgroundColor: '#0f1115', border: '1px solid #1f232b', borderRadius: '6px', color: '#fff', boxSizing: 'border-box' }} />
+                  </div>
+                </div>
+
+                <div style={{ marginBottom: '20px' }}>
+                  <label style={{ display: 'block', fontSize: '14px', marginBottom: '8px', color: '#94a3b8' }}>Componentes Adicionais / Observações:</label>
+                  <textarea value={ativoForm.observacoes} onChange={e => setAtivoForm({...ativoForm, observacoes: e.target.value})} rows={3} style={{ width: '100%', padding: '10px', backgroundColor: '#0f1115', border: '1px solid #1f232b', borderRadius: '6px', color: '#fff', boxSizing: 'border-box' }} />
+                </div>
+
+                <button type="submit" style={{ padding: '12px 24px', backgroundColor: '#3b82f6', color: '#fff', border: 'none', borderRadius: '6px', cursor: 'pointer', fontWeight: '600', marginRight: '10px' }}>
+                  {editandoAtivo ? "Salvar Alterações" : "Salvar Computador"}
+                </button>
+                {editandoAtivo && (
+                  <button type="button" onClick={() => { setEditandoAtivo(null); setAtivoForm({ equipamento: '', responsavel: '', setor: '', status: 'EM_USO', processador: '', memoria_ram: '', armazenamento: '', observacoes: '' }); }} style={{ padding: '12px 24px', backgroundColor: '#475569', color: '#fff', border: 'none', borderRadius: '6px', cursor: 'pointer' }}>Cancelar</button>
+                )}
+              </form>
+
+              <h3 style={{ color: '#ffffff', fontSize: '20px', marginBottom: '15px', fontWeight: '600' }}>Inventário Cadastrado</h3>
+              {loadingAtivos ? <p style={{ color: '#64748b' }}>Carregando...</p> : (
+                <div style={{ overflowX: 'auto', borderRadius: '12px', border: '1px solid #1f232b' }}>
+                  <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', backgroundColor: '#13151a' }}>
+                    <thead>
+                      <tr style={{ backgroundColor: '#0f1115', borderBottom: '2px solid #1f232b' }}>
+                        <th style={{ padding: '14px 16px', color: '#94a3b8', fontSize: '13px', fontWeight: '600' }}>Patrimônio</th>
+                        <th style={{ padding: '14px 16px', color: '#94a3b8', fontSize: '13px', fontWeight: '600' }}>Equipamento</th>
+                        <th style={{ padding: '14px 16px', color: '#94a3b8', fontSize: '13px', fontWeight: '600' }}>Dono</th>
+                        <th style={{ padding: '14px 16px', color: '#94a3b8', fontSize: '13px', fontWeight: '600' }}>Setor</th>
+                        <th style={{ padding: '14px 16px', color: '#94a3b8', fontSize: '13px', fontWeight: '600' }}>Hardware</th>
+                        <th style={{ padding: '14px 16px', color: '#94a3b8', fontSize: '13px', fontWeight: '600' }}>Status</th>
+                        <th style={{ padding: '14px 16px', color: '#94a3b8', fontSize: '13px', fontWeight: '600' }}>Ações</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {ativos.map(a => (
+                        <tr key={a.id} style={{ borderBottom: '1px solid #1f232b' }}>
+                          <td style={{ padding: '14px 16px', fontWeight: 'bold', color: '#38bdf8' }}>{a.patrimonio}</td>
+                          <td style={{ padding: '14px 16px', color: '#e2e8f0' }}>{a.equipamento}</td>
+                          <td style={{ padding: '14px 16px', color: '#e2e8f0' }}>{a.usuario_responsavel || a.responsavel}</td>
+                          <td style={{ padding: '14px 16px', color: '#94a3b8' }}>{a.setor}</td>
+                          <td style={{ padding: '14px 16px', fontSize: '13px', color: '#64748b' }}>{a.processador || '—'} / {a.memoria_ram || '—'}</td>
+                          <td style={{ padding: '14px 16px' }}>
+                            <span style={{ padding: '4px 8px', borderRadius: '6px', fontSize: '11px', fontWeight: 'bold', backgroundColor: '#0c4a6e', color: '#38bdf8' }}>{a.status}</span>
+                          </td>
+                          <td style={{ padding: '14px 16px' }}>
+                            <button onClick={() => iniciarEdicaoAtivo(a)} style={{ padding: '4px 10px', marginRight: '6px', backgroundColor: '#f59e0b', border: 'none', borderRadius: '4px', color: '#000', cursor: 'pointer', fontWeight: 'bold', fontSize: '12px' }}>Editar</button>
+                            <button onClick={() => deletarAtivo(a.id)} style={{ padding: '4px 10px', backgroundColor: '#ef4444', border: 'none', borderRadius: '4px', color: '#fff', cursor: 'pointer', fontSize: '12px' }}>Excluir</button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* ABA 2: ESTOQUE */}
+          {abaAtiva === 'estoque' && (
+            <div>
+              <form onSubmit={handleEstoqueSubmit} style={{ backgroundColor: '#13151a', padding: '25px', borderRadius: '12px', border: '1px solid #1f232b', marginBottom: '35px' }}>
+                <h3 style={{ color: '#38bdf8', marginTop: 0, marginBottom: '20px', fontSize: '20px', fontWeight: '600' }}>{editandoEstoque ? "🔄 Ajustar Saldo de Estoque" : "Adicionar Item ao Estoque"}</h3>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px', marginBottom: '20px' }}>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '14px', marginBottom: '8px', color: '#94a3b8' }}>Nome do Insumo / Item:</label>
+                    <input type="text" value={estoqueForm.nome} onChange={e => setEstoqueForm({...estoqueForm, nome: e.target.value})} disabled={!!editandoEstoque} required style={{ width: '100%', padding: '10px', backgroundColor: '#0f1115', border: '1px solid #1f232b', borderRadius: '6px', color: '#fff', opacity: editandoEstoque ? 0.5 : 1, boxSizing: 'border-box' }} />
+                  </div>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '14px', marginBottom: '8px', color: '#94a3b8' }}>{editandoEstoque ? "Nova Quantidade Geral:" : "Quantidade Inicial:"}</label>
+                    <input type="number" value={estoqueForm.quantidade} onChange={e => setEstoqueForm({...estoqueForm, quantidade: parseInt(e.target.value) || 0})} required style={{ width: '100%', padding: '10px', backgroundColor: '#0f1115', border: '1px solid #1f232b', borderRadius: '6px', color: '#fff', boxSizing: 'border-box' }} />
+                  </div>
+                </div>
+
+                {!editandoEstoque && (
+                  <div style={{ marginBottom: '20px' }}>
+                    <label style={{ display: 'block', fontSize: '14px', marginBottom: '8px', color: '#94a3b8' }}>Descrição / Observações do Item:</label>
+                    <textarea value={estoqueForm.descricao} onChange={e => setEstoqueForm({...estoqueForm, descricao: e.target.value})} rows={3} style={{ width: '100%', padding: '10px', backgroundColor: '#0f1115', border: '1px solid #1f232b', borderRadius: '6px', color: '#fff', boxSizing: 'border-box' }} placeholder="Ex: Marca X, lote Y..." />
+                  </div>
+                )}
+
+                <button type="submit" style={{ padding: '12px 24px', backgroundColor: '#3b82f6', color: '#fff', border: 'none', borderRadius: '6px', cursor: 'pointer', fontWeight: '600', marginRight: '10px' }}>
+                  {editandoEstoque ? "Confirmar Novo Saldo" : "Cadastrar no Estoque"}
+                </button>
+                {editandoEstoque && (
+                  <button type="button" onClick={() => { setEditandoEstoque(null); setEstoqueForm({ nome: '', quantidade: 0, descricao: '' }); }} style={{ padding: '12px 24px', backgroundColor: '#475569', color: '#fff', border: 'none', borderRadius: '6px', cursor: 'pointer' }}>Cancelar</button>
+                )}
+              </form>
+
+              <h3 style={{ color: '#ffffff', fontSize: '20px', marginBottom: '15px', fontWeight: '600' }}>Itens em Estoque</h3>
+              {loadingEstoque ? <p style={{ color: '#64748b' }}>Carregando...</p> : (
+                <div style={{ overflowX: 'auto', borderRadius: '12px', border: '1px solid #1f232b' }}>
+                  <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', backgroundColor: '#13151a' }}>
+                    <thead>
+                      <tr style={{ backgroundColor: '#0f1115', borderBottom: '2px solid #1f232b' }}>
+                        <th style={{ padding: '14px 16px', color: '#94a3b8', fontSize: '13px', fontWeight: '600' }}>ID</th>
+                        <th style={{ padding: '14px 16px', color: '#94a3b8', fontSize: '13px', fontWeight: '600' }}>Nome do Item</th>
+                        <th style={{ padding: '14px 16px', color: '#94a3b8', fontSize: '13px', fontWeight: '600' }}>Quantidade</th>
+                        <th style={{ padding: '14px 16px', color: '#94a3b8', fontSize: '13px', fontWeight: '600' }}>Descrição / Observações</th>
+                        <th style={{ padding: '14px 16px', color: '#94a3b8', fontSize: '13px', fontWeight: '600' }}>Ações</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {estoque.map(item => (
+                        <tr key={item.id} style={{ borderBottom: '1px solid #1f232b' }}>
+                          <td style={{ padding: '14px 16px', fontWeight: 'bold', color: '#64748b' }}>#{item.id}</td>
+                          <td style={{ padding: '14px 16px', fontWeight: '500', color: '#e2e8f0' }}>{item.item}</td>
+                          <td style={{ padding: '14px 16px', fontWeight: 'bold', color: '#10b981' }}>{item.quantidade} un</td>
+                          <td style={{ padding: '14px 16px', color: '#94a3b8' }}>{item.descricao || '—'}</td>
+                          <td style={{ padding: '14px 16px' }}>
+                            <button onClick={() => { setEditandoEstoque(item); setEstoqueForm({ nome: item.item, quantidade: item.quantidade, descricao: '' }); }} style={{ padding: '4px 10px', marginRight: '6px', backgroundColor: '#f59e0b', border: 'none', borderRadius: '4px', color: '#000', cursor: 'pointer', fontWeight: 'bold', fontSize: '12px' }}>Qtd</button>
+                            <button onClick={() => deletarEstoque(item.id)} style={{ padding: '4px 10px', backgroundColor: '#ef4444', border: 'none', borderRadius: '4px', color: '#fff', cursor: 'pointer', fontSize: '12px' }}>Excluir</button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* ABAS FUTURAS: PROVISÓRIAS EM BREVE */}
+          {(abaAtiva === 'dashboard' || abaAtiva === 'manutencao' || abaAtiva === 'compras') && (
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '60px', borderRadius: '12px', border: '2px dashed #1f232b', backgroundColor: '#13151a', textAlign: 'center' }}>
+              <div style={{ width: '50px', height: '50px', borderRadius: '12px', backgroundColor: '#1e293b', display: 'grid', placeItems: 'center', color: '#3b82f6', marginBottom: '16px' }}>
+                <Boxes size={24} />
+              </div>
+              <h4 style={{ margin: '0 0 8px 0', fontSize: '18px', fontWeight: '600', color: '#fff' }}>Módulo em Desenvolvimento</h4>
+              <p style={{ margin: 0, fontSize: '14px', color: '#64748b', maxWidth: '360px' }}>
+                A tela de {getTituloAba()} está mapeada na interface e será integrada ao banco de dados no próximo passo.
+              </p>
+            </div>
+          )}
+
+        </main>
       </div>
-
-      {abaAtiva === 'ativos' && (
-        <div>
-          <form onSubmit={handleAtivoSubmit} style={{ backgroundColor: '#202024', padding: '25px', borderRadius: '8px', border: '1px solid #29292e', marginBottom: '35px' }}>
-            <h3 style={{ color: '#00b37e', marginTop: 0, marginBottom: '5px', fontSize: '20px' }}>{editandoAtivo ? "📝 Editar Máquina" : "Cadastrar Nova Máquina"}</h3>
-            <p style={{ fontSize: '12px', color: '#8d8d99', marginBottom: '20px' }}>* O código de patrimônio será gerenciado pelo servidor.</p>
-            
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px', marginBottom: '20px' }}>
-              <div>
-                <label style={{ display: 'block', fontSize: '14px', marginBottom: '8px', color: '#c4c4cc' }}>Modelo do Equipamento:</label>
-                <input type="text" value={ativoForm.equipamento} onChange={e => setAtivoForm({...ativoForm, equipamento: e.target.value})} required style={{ width: '100%', padding: '10px', backgroundColor: '#121214', border: '1px solid #29292e', borderRadius: '4px', color: '#fff' }} />
-              </div>
-              <div>
-                <label style={{ display: 'block', fontSize: '14px', marginBottom: '8px', color: '#c4c4cc' }}>Usuário Atual (Dono):</label>
-                <input type="text" value={ativoForm.responsavel} onChange={e => setAtivoForm({...ativoForm, responsavel: e.target.value})} required style={{ width: '100%', padding: '10px', backgroundColor: '#121214', border: '1px solid #29292e', borderRadius: '4px', color: '#fff' }} />
-              </div>
-              <div>
-                <label style={{ display: 'block', fontSize: '14px', marginBottom: '8px', color: '#c4c4cc' }}>Setor:</label>
-                <input type="text" value={ativoForm.setor} onChange={e => setAtivoForm({...ativoForm, setor: e.target.value})} required style={{ width: '100%', padding: '10px', backgroundColor: '#121214', border: '1px solid #29292e', borderRadius: '4px', color: '#fff' }} />
-              </div>
-              <div>
-                <label style={{ display: 'block', fontSize: '14px', marginBottom: '8px', color: '#c4c4cc' }}>Status:</label>
-                <select value={ativoForm.status} onChange={e => setAtivoForm({...ativoForm, status: e.target.value})} style={{ width: '100%', padding: '10px', backgroundColor: '#121214', border: '1px solid #29292e', borderRadius: '4px', color: '#fff' }}>
-                  <option value="EM_USO">Em Uso</option>
-                  <option value="DISPONIVEL">Disponível</option>
-                  <option value="MANUTENCAO">Manutenção</option>
-                </select>
-              </div>
-            </div>
-
-            <h4 style={{ color: '#00b37e', fontSize: '16px', marginBottom: '15px', borderBottom: '1px solid #29292e', paddingBottom: '5px' }}>🔧 Especificações de Hardware</h4>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '20px', marginBottom: '25px' }}>
-              <div>
-                <label style={{ display: 'block', fontSize: '14px', marginBottom: '8px', color: '#c4c4cc' }}>Processador:</label>
-                <input type="text" value={ativoForm.processador} onChange={e => setAtivoForm({...ativoForm, processador: e.target.value})} style={{ width: '100%', padding: '10px', backgroundColor: '#121214', border: '1px solid #29292e', borderRadius: '4px', color: '#fff' }} />
-              </div>
-              <div>
-                <label style={{ display: 'block', fontSize: '14px', marginBottom: '8px', color: '#c4c4cc' }}>Memória RAM:</label>
-                <input type="text" value={ativoForm.memoria_ram} onChange={e => setAtivoForm({...ativoForm, memoria_ram: e.target.value})} style={{ width: '100%', padding: '10px', backgroundColor: '#121214', border: '1px solid #29292e', borderRadius: '4px', color: '#fff' }} />
-              </div>
-              <div>
-                <label style={{ display: 'block', fontSize: '14px', marginBottom: '8px', color: '#c4c4cc' }}>Armazenamento:</label>
-                <input type="text" value={ativoForm.armazenamento} onChange={e => setAtivoForm({...ativoForm, armazenamento: e.target.value})} style={{ width: '100%', padding: '10px', backgroundColor: '#121214', border: '1px solid #29292e', borderRadius: '4px', color: '#fff' }} />
-              </div>
-            </div>
-
-            <div style={{ marginBottom: '20px' }}>
-              <label style={{ display: 'block', fontSize: '14px', marginBottom: '8px', color: '#c4c4cc' }}>Componentes Adicionais / Observações:</label>
-              <textarea value={ativoForm.observacoes} onChange={e => setAtivoForm({...ativoForm, observacoes: e.target.value})} rows={3} style={{ width: '100%', padding: '10px', backgroundColor: '#121214', border: '1px solid #29292e', borderRadius: '4px', color: '#fff' }} />
-            </div>
-
-            <button type="submit" style={{ padding: '12px 24px', backgroundColor: '#00b37e', color: '#fff', border: 'none', borderRadius: '4px', cursor: 'pointer', fontWeight: 'bold', marginRight: '10px' }}>
-              {editandoAtivo ? "Salvar Alterações" : "Salvar Computador"}
-            </button>
-            {editandoAtivo && (
-              <button type="button" onClick={() => { setEditandoAtivo(null); setAtivoForm({ equipamento: '', responsavel: '', setor: '', status: 'EM_USO', processador: '', memoria_ram: '', armazenamento: '', observacoes: '' }); }} style={{ padding: '12px 24px', backgroundColor: '#7a7a80', color: '#fff', border: 'none', borderRadius: '4px', cursor: 'pointer' }}>Cancelar</button>
-            )}
-          </form>
-
-          <h3 style={{ color: '#ffffff', fontSize: '22px', marginBottom: '15px' }}>Inventário Cadastrado</h3>
-          {loadingAtivos ? <p style={{ color: '#8d8d99' }}>Carregando...</p> : (
-            <div style={{ overflowX: 'auto', borderRadius: '8px', border: '1px solid #29292e' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', backgroundColor: '#202024' }}>
-                <thead>
-                  <tr style={{ backgroundColor: '#121214', borderBottom: '2px solid #29292e' }}>
-                    <th style={{ padding: '12px 16px', color: '#c4c4cc' }}>Patrimônio</th>
-                    <th style={{ padding: '12px 16px', color: '#c4c4cc' }}>Equipamento</th>
-                    <th style={{ padding: '12px 16px', color: '#c4c4cc' }}>Dono</th>
-                    <th style={{ padding: '12px 16px', color: '#c4c4cc' }}>Setor</th>
-                    <th style={{ padding: '12px 16px', color: '#c4c4cc' }}>Hardware</th>
-                    <th style={{ padding: '12px 16px', color: '#c4c4cc' }}>Status</th>
-                    <th style={{ padding: '12px 16px', color: '#c4c4cc' }}>Ações</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {ativos.map(a => (
-                    <tr key={a.id} style={{ borderBottom: '1px solid #29292e' }}>
-                      <td style={{ padding: '12px 16px', fontWeight: 'bold', color: '#00b37e' }}>{a.patrimonio}</td>
-                      <td style={{ padding: '12px 16px' }}>{a.equipamento}</td>
-                      <td style={{ padding: '12px 16px' }}>{a.usuario_responsavel || a.responsavel}</td>
-                      <td style={{ padding: '12px 16px' }}>{a.setor}</td>
-                      <td style={{ padding: '12px 16px', fontSize: '13px', color: '#8d8d99' }}>{a.processador || '—'} / {a.memoria_ram || '—'}</td>
-                      <td style={{ padding: '12px 16px' }}>
-                        <span style={{ padding: '4px 8px', borderRadius: '4px', fontSize: '12px', fontWeight: 'bold', backgroundColor: '#00291d', color: '#00b37e' }}>{a.status}</span>
-                      </td>
-                      <td style={{ padding: '12px 16px' }}>
-                        <button onClick={() => iniciarEdicaoAtivo(a)} style={{ padding: '4px 8px', marginRight: '5px', backgroundColor: '#fba94c', border: 'none', borderRadius: '4px', color: '#000', cursor: 'pointer', fontWeight: 'bold' }}>Editar</button>
-                        <button onClick={() => deletarAtivo(a.id)} style={{ padding: '4px 8px', backgroundColor: '#f75a68', border: 'none', borderRadius: '4px', color: '#fff', cursor: 'pointer' }}>Excluir</button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </div>
-      )}
-
-      {abaAtiva === 'estoque' && (
-        <div>
-          <form onSubmit={handleEstoqueSubmit} style={{ backgroundColor: '#202024', padding: '25px', borderRadius: '8px', border: '1px solid #29292e', marginBottom: '35px' }}>
-            <h3 style={{ color: '#00b37e', marginTop: 0, marginBottom: '20px', fontSize: '20px' }}>{editandoEstoque ? "🔄 Ajustar Saldo de Estoque" : "Adicionar Item ao Estoque"}</h3>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px', marginBottom: '20px' }}>
-              <div>
-                <label style={{ display: 'block', fontSize: '14px', marginBottom: '8px', color: '#c4c4cc' }}>Nome do Insumo / Item:</label>
-                <input type="text" value={estoqueForm.nome} onChange={e => setEstoqueForm({...estoqueForm, nome: e.target.value})} disabled={!!editandoEstoque} required style={{ width: '100%', padding: '10px', backgroundColor: '#121214', border: '1px solid #29292e', borderRadius: '4px', color: '#fff', opacity: editandoEstoque ? 0.5 : 1 }} />
-              </div>
-              <div>
-                <label style={{ display: 'block', fontSize: '14px', marginBottom: '8px', color: '#c4c4cc' }}>{editandoEstoque ? "Nova Quantidade Geral:" : "Quantidade Inicial:"}</label>
-                <input type="number" value={estoqueForm.quantidade} onChange={e => setEstoqueForm({...estoqueForm, quantidade: parseInt(e.target.value) || 0})} required style={{ width: '100%', padding: '10px', backgroundColor: '#121214', border: '1px solid #29292e', borderRadius: '4px', color: '#fff' }} />
-              </div>
-            </div>
-            
-            {!editandoEstoque && (
-              <div style={{ marginBottom: '20px' }}>
-                <label style={{ display: 'block', fontSize: '14px', marginBottom: '8px', color: '#c4c4cc' }}>Descrição / Observações do Item:</label>
-                <textarea value={estoqueForm.descricao} onChange={e => setEstoqueForm({...estoqueForm, descricao: e.target.value})} rows={3} style={{ width: '100%', padding: '10px', backgroundColor: '#121214', border: '1px solid #29292e', borderRadius: '4px', color: '#fff' }} placeholder="Ex: Marca X, lote Y..." />
-              </div>
-            )}
-
-            <button type="submit" style={{ padding: '12px 24px', backgroundColor: '#00b37e', color: '#fff', border: 'none', borderRadius: '4px', cursor: 'pointer', fontWeight: 'bold', marginRight: '10px' }}>
-              {editandoEstoque ? "Confirmar Novo Saldo" : "Cadastrar no Estoque"}
-            </button>
-            {editandoEstoque && (
-              <button type="button" onClick={() => { setEditandoEstoque(null); setEstoqueForm({ nome: '', quantidade: 0, descricao: '' }); }} style={{ padding: '12px 24px', backgroundColor: '#7a7a80', color: '#fff', border: 'none', borderRadius: '4px', cursor: 'pointer' }}>Cancelar</button>
-            )}
-          </form>
-
-          <h3 style={{ color: '#ffffff', fontSize: '22px', marginBottom: '15px' }}>Itens em Estoque</h3>
-          {loadingEstoque ? <p style={{ color: '#8d8d99' }}>Carregando...</p> : (
-            <div style={{ overflowX: 'auto', borderRadius: '8px', border: '1px solid #29292e' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', backgroundColor: '#202024' }}>
-                <thead>
-                  <tr style={{ backgroundColor: '#121214', borderBottom: '2px solid #29292e' }}>
-                    <th style={{ padding: '12px 16px', color: '#c4c4cc' }}>ID</th>
-                    <th style={{ padding: '12px 16px', color: '#c4c4cc' }}>Nome do Item</th>
-                    <th style={{ padding: '12px 16px', color: '#c4c4cc' }}>Quantidade</th>
-                    <th style={{ padding: '12px 16px', color: '#c4c4cc' }}>Descrição / Observações</th>
-                    <th style={{ padding: '12px 16px', color: '#c4c4cc' }}>Ações</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {estoque.map(item => (
-                    <tr key={item.id} style={{ borderBottom: '1px solid #29292e' }}>
-                      <td style={{ padding: '12px 16px', fontWeight: 'bold', color: '#8d8d99' }}>#{item.id}</td>
-                      <td style={{ padding: '12px 16px', fontWeight: '500' }}>{item.item}</td>
-                      <td style={{ padding: '12px 16px', fontWeight: 'bold', color: '#00b37e' }}>{item.quantidade} un</td>
-                      <td style={{ padding: '12px 16px', color: '#8d8d99' }}>{item.descricao || '—'}</td>
-                      <td style={{ padding: '12px 16px' }}>
-                        <button onClick={() => { setEditandoEstoque(item); setEstoqueForm({ nome: item.item, quantidade: item.quantidade, descricao: '' }); }} style={{ padding: '4px 8px', marginRight: '5px', backgroundColor: '#fba94c', border: 'none', borderRadius: '4px', color: '#000', cursor: 'pointer', fontWeight: 'bold' }}>Qtd</button>
-                        <button onClick={() => deletarEstoque(item.id)} style={{ padding: '4px 8px', backgroundColor: '#f75a68', border: 'none', borderRadius: '4px', color: '#fff', cursor: 'pointer' }}>Excluir</button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </div>
-      )}
     </div>
   );
 }
