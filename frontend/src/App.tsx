@@ -23,6 +23,7 @@ interface Ativo {
   memoria_ram?: string;
   armazenamento?: string;
   observacoes?: string;
+  placa_grafica?: string;
 }
 
 interface ItemEstoque {
@@ -42,7 +43,7 @@ export default function App() {
   const [editandoAtivo, setEditandoAtivo] = useState<Ativo | null>(null);
   const [ativoForm, setAtivoForm] = useState({
     equipamento: '', responsavel: '', setor: '', status: 'EM_USO',
-    processador: '', memoria_ram: '', armazenamento: '', observacoes: ''
+    processador: '', memoria_ram: '', armazenamento: '', placa_grafica: '', observacoes: ''
   });
 
   const [estoque, setEstoque] = useState<ItemEstoque[]>([]);
@@ -84,6 +85,7 @@ export default function App() {
       memoria_ram: ativoForm.memoria_ram.trim() || null,
       armazenamento: ativoForm.armazenamento.trim() || null,
       observacoes: ativoForm.observacoes.trim() || null,
+      placa_grafica: ativoForm.placa_grafica.trim() || null,
     };
 
     try {
@@ -97,7 +99,7 @@ export default function App() {
       });
       if (response.ok) {
         alert(editandoAtivo ? "Computador atualizado com sucesso!" : "Computador cadastrado com sucesso!");
-        setAtivoForm({ equipamento: '', responsavel: '', setor: '', status: 'EM_USO', processador: '', memoria_ram: '', armazenamento: '', observacoes: '' });
+        setAtivoForm({ equipamento: '', responsavel: '', setor: '', status: 'EM_USO', processador: '', memoria_ram: '', armazenamento: '', placa_grafica: '', observacoes: '' });
         setEditandoAtivo(null);
         carregarAtivos();
       }
@@ -125,6 +127,7 @@ export default function App() {
       processador: ativo.processador || '',
       memoria_ram: ativo.memoria_ram || '',
       armazenamento: ativo.armazenamento || '',
+      placa_grafica: ativo.placa_grafica || '',
       observacoes: ativo.observacoes || ''
     });
   };
@@ -310,18 +313,22 @@ export default function App() {
                 </div>
 
                 <h4 style={{ color: '#38bdf8', fontSize: '15px', marginBottom: '15px', borderBottom: '1px solid #1f232b', paddingBottom: '5px', fontWeight: '500' }}>🔧 Especificações de Hardware</h4>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '20px', marginBottom: '25px' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px', marginBottom: '25px' }}>
                   <div>
                     <label style={{ display: 'block', fontSize: '14px', marginBottom: '8px', color: '#94a3b8' }}>Processador:</label>
-                    <input type="text" value={ativoForm.processador} onChange={e => setAtivoForm({...ativoForm, processador: e.target.value})} style={{ width: '100%', padding: '10px', backgroundColor: '#0f1115', border: '1px solid #1f232b', borderRadius: '6px', color: '#fff', boxSizing: 'border-box' }} />
+                    <input type="text" value={ativoForm.processador || ''} onChange={e => setAtivoForm({...ativoForm, processador: e.target.value})} style={{ width: '100%', padding: '10px', backgroundColor: '#0f1115', border: '1px solid #1f232b', borderRadius: '6px', color: '#fff', boxSizing: 'border-box' }} />
                   </div>
                   <div>
                     <label style={{ display: 'block', fontSize: '14px', marginBottom: '8px', color: '#94a3b8' }}>Memória RAM:</label>
-                    <input type="text" value={ativoForm.memoria_ram} onChange={e => setAtivoForm({...ativoForm, memoria_ram: e.target.value})} style={{ width: '100%', padding: '10px', backgroundColor: '#0f1115', border: '1px solid #1f232b', borderRadius: '6px', color: '#fff', boxSizing: 'border-box' }} />
+                    <input type="text" value={ativoForm.memoria_ram || ''} onChange={e => setAtivoForm({...ativoForm, memoria_ram: e.target.value})} style={{ width: '100%', padding: '10px', backgroundColor: '#0f1115', border: '1px solid #1f232b', borderRadius: '6px', color: '#fff', boxSizing: 'border-box' }} />
                   </div>
                   <div>
                     <label style={{ display: 'block', fontSize: '14px', marginBottom: '8px', color: '#94a3b8' }}>Armazenamento:</label>
-                    <input type="text" value={ativoForm.armazenamento} onChange={e => setAtivoForm({...ativoForm, armazenamento: e.target.value})} style={{ width: '100%', padding: '10px', backgroundColor: '#0f1115', border: '1px solid #1f232b', borderRadius: '6px', color: '#fff', boxSizing: 'border-box' }} />
+                    <input type="text" value={ativoForm.armazenamento || ''} onChange={e => setAtivoForm({...ativoForm, armazenamento: e.target.value})} style={{ width: '100%', padding: '10px', backgroundColor: '#0f1115', border: '1px solid #1f232b', borderRadius: '6px', color: '#fff', boxSizing: 'border-box' }} />
+                  </div>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '14px', marginBottom: '8px', color: '#94a3b8' }}>Placa Gráfica:</label>
+                    <input type="text" value={ativoForm.placa_grafica || ''} onChange={e => setAtivoForm({...ativoForm, placa_grafica: e.target.value})} style={{ width: '100%', padding: '10px', backgroundColor: '#0f1115', border: '1px solid #1f232b', borderRadius: '6px', color: '#fff', boxSizing: 'border-box' }} />
                   </div>
                 </div>
 
@@ -334,7 +341,7 @@ export default function App() {
                   {editandoAtivo ? "Salvar Alterações" : "Salvar Computador"}
                 </button>
                 {editandoAtivo && (
-                  <button type="button" onClick={() => { setEditandoAtivo(null); setAtivoForm({ equipamento: '', responsavel: '', setor: '', status: 'EM_USO', processador: '', memoria_ram: '', armazenamento: '', observacoes: '' }); }} style={{ padding: '12px 24px', backgroundColor: '#475569', color: '#fff', border: 'none', borderRadius: '6px', cursor: 'pointer' }}>Cancelar</button>
+                  <button type="button" onClick={() => { setEditandoAtivo(null); setAtivoForm({ equipamento: '', responsavel: '', setor: '', status: 'EM_USO', processador: '', memoria_ram: '', armazenamento: '', placa_grafica: '', observacoes: '' }); }} style={{ padding: '12px 24px', backgroundColor: '#475569', color: '#fff', border: 'none', borderRadius: '6px', cursor: 'pointer' }}>Cancelar</button>
                 )}
               </form>
 
@@ -360,7 +367,7 @@ export default function App() {
                           <td style={{ padding: '14px 16px', color: '#e2e8f0' }}>{a.equipamento}</td>
                           <td style={{ padding: '14px 16px', color: '#e2e8f0' }}>{a.usuario_responsavel || a.responsavel}</td>
                           <td style={{ padding: '14px 16px', color: '#94a3b8' }}>{a.setor}</td>
-                          <td style={{ padding: '14px 16px', fontSize: '13px', color: '#64748b' }}>{a.processador || '—'} / {a.memoria_ram || '—'}</td>
+                          <td style={{ padding: '14px 16px', fontSize: '13px', color: '#64748b' }}>{a.processador || '—'} / {a.memoria_ram || '—'}{a.placa_grafica ? ` / ${a.placa_grafica}` : ''}</td>
                           <td style={{ padding: '14px 16px' }}>
                             <span style={{ padding: '4px 8px', borderRadius: '6px', fontSize: '11px', fontWeight: 'bold', backgroundColor: '#0c4a6e', color: '#38bdf8' }}>{a.status}</span>
                           </td>
