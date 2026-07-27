@@ -7,6 +7,21 @@ Versionamento: [docs/VERSIONAMENTO.md](../docs/VERSIONAMENTO.md)
 
 ---
 
+## [1.0.0] - 2026-07-27
+
+> MAJOR=1 (produção) · MINOR=0 · PATCH=0 — go-live
+
+### Adicionado
+- Endpoint `GET /api/v1/dashboard/resumo` com totais e alertas
+- Testes automatizados dos endpoints `/`, `/health` e `/version`
+- Script de seed (`scripts/seed_dados_iniciais.py`)
+- Migration: coluna `descricao` na tabela estoque
+
+### Corrigido
+- `requirements.txt` reescrito em UTF-8
+
+---
+
 ## [0.3.0] - 2026-07-27
 
 > MAJOR=0 (dev) · MINOR=3 (tipos, garantia, histórico) · PATCH=0

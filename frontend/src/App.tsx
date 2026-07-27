@@ -12,7 +12,8 @@ import {
   Boxes,
   Download,
   Search,
-  History
+  History,
+  AlertTriangle
 } from 'lucide-react';
 
 const TIPOS_EQUIPAMENTO = [
@@ -74,10 +75,29 @@ interface ItemEstoque {
   descricao?: string;
 }
 
+interface HistoricoEstoque {
+  id: number;
+  item_id: number;
+  tipo: string;
+  quantidade_alterada: number;
+  justificativa: string;
+  data_movimentacao: string;
+}
+
+interface DashboardResumo {
+  total_ativos: number;
+  ativos_por_status: Record<string, number>;
+  ativos_por_tipo: Record<string, number>;
+  garantias_vencidas: number;
+  total_itens_estoque: number;
+  alertas_reposicao: number;
+  itens_estoque_baixo: string[];
+}
+
 type AbaType = 'dashboard' | 'ativos' | 'estoque' | 'manutencao' | 'compras';
 
 export default function App() {
-  const [abaAtiva, setAbaAtiva] = useState<AbaType>('ativos');
+  const [abaAtiva, setAbaAtiva] = useState<AbaType>('dashboard');
 
   const [ativos, setAtivos] = useState<Ativo[]>([]);
   const [loadingAtivos, setLoadingAtivos] = useState(true);
@@ -104,6 +124,11 @@ export default function App() {
   const [buscaEstoque, setBuscaEstoque] = useState('');
   const [filtroAlertaEstoque, setFiltroAlertaEstoque] = useState('');
 
+  const [resumoDashboard, setResumoDashboard] = useState<DashboardResumo | null>(null);
+  const [historicoEstoque, setHistoricoEstoque] = useState<HistoricoEstoque[]>([]);
+  const [mostrarHistoricoEstoque, setMostrarHistoricoEstoque] = useState(false);
+  const [erroApi, setErroApi] = useState<string | null>(null);
+
   useEffect(() => {
     fetch(`${API_BASE_URL}/version`)
       .then(res => res.ok ? res.json() : null)
@@ -114,22 +139,52 @@ export default function App() {
   const carregarAtivos = async () => {
     try {
       const response = await fetch(`${API_BASE_URL}/api/v1/ativos/`);
-      if (response.ok) setAtivos(await response.json());
-    } catch (err) { console.error(err); }
-    finally { setLoadingAtivos(false); }
+      if (response.ok) {
+        setAtivos(await response.json());
+      } else {
+        setErroApi('Não foi possível carregar os ativos.');
+      }
+    } catch (err) {
+      console.error(err);
+      setErroApi('API indisponível — verifique se o backend está rodando.');
+    } finally { setLoadingAtivos(false); }
   };
 
   const carregarEstoque = async () => {
     try {
       const response = await fetch(`${API_BASE_URL}/api/v1/estoque/`);
-      if (response.ok) setEstoque(await response.json());
+      if (response.ok) {
+        setEstoque(await response.json());
+      } else {
+        setErroApi('Não foi possível carregar o estoque.');
+      }
+    } catch (err) {
+      console.error(err);
+      setErroApi('API indisponível — verifique se o backend está rodando.');
+    } finally { setLoadingEstoque(false); }
+  };
+
+  const carregarDashboard = async () => {
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/v1/dashboard/resumo`);
+      if (response.ok) setResumoDashboard(await response.json());
     } catch (err) { console.error(err); }
-    finally { setLoadingEstoque(false); }
+  };
+
+  const carregarHistoricoEstoque = async () => {
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/v1/estoque/historico/geral`);
+      if (response.ok) {
+        setHistoricoEstoque(await response.json());
+        setMostrarHistoricoEstoque(true);
+      }
+    } catch (err) { console.error(err); }
   };
 
   useEffect(() => {
     carregarAtivos();
     carregarEstoque();
+    carregarDashboard();
   }, []);
 
   const handleAtivoSubmit = async (e: React.FormEvent) => {
@@ -164,6 +219,7 @@ export default function App() {
         setAtivoForm(formAtivoVazio());
         setEditandoAtivo(null);
         carregarAtivos();
+        carregarDashboard();
       } else {
         const erro = await response.json();
         alert("Erro: " + (erro.detail || JSON.stringify(erro)));
@@ -178,6 +234,7 @@ export default function App() {
       if (response.ok) {
         alert("Máquina removida!");
         carregarAtivos();
+        carregarDashboard();
       }
     } catch (err) { console.error(err); }
   };
@@ -230,6 +287,7 @@ export default function App() {
           setEstoqueForm({ nome: '', quantidade: 0, descricao: '' });
           setEditandoEstoque(null);
           carregarEstoque();
+          carregarDashboard();
         }
       } else {
         const dadosEstoque = {
@@ -246,6 +304,7 @@ export default function App() {
           alert("Item adicionado ao estoque!");
           setEstoqueForm({ nome: '', quantidade: 0, descricao: '' });
           carregarEstoque();
+          carregarDashboard();
         } else {
           const erroJson = await response.json();
           alert("Erro no Estoque: " + JSON.stringify(erroJson.detail || erroJson));
@@ -261,6 +320,7 @@ export default function App() {
       if (response.ok) {
         alert("Insumo removido do estoque!");
         carregarEstoque();
+        carregarDashboard();
       }
     } catch (err) { console.error(err); }
   };
@@ -303,6 +363,9 @@ export default function App() {
   });
 
   const alertasEstoque = estoque.filter(i => i.alerta_reposicao).length;
+  const ativosGarantiaVencida = ativos.filter(a => garantiaExpirada(a.data_garantia));
+
+  const cardStyle = { backgroundColor: '#13151a', border: '1px solid #1f232b', borderRadius: '12px', padding: '20px' };
 
   // Mapeia o rótulo amigável da seção ativa no Header
   const getTituloAba = () => {
@@ -402,6 +465,81 @@ export default function App() {
 
         {/* VISÕES INTERNAS */}
         <main style={{ flex: 1, padding: '32px', overflowY: 'auto' }}>
+
+          {erroApi && (
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '14px 18px', marginBottom: '24px', borderRadius: '8px', backgroundColor: '#451a1a', border: '1px solid #7f1d1d', color: '#fca5a5', fontSize: '14px' }}>
+              <AlertTriangle size={18} />
+              {erroApi}
+            </div>
+          )}
+
+          {/* ABA: DASHBOARD */}
+          {abaAtiva === 'dashboard' && (
+            <div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '16px', marginBottom: '28px' }}>
+                {[
+                  { label: 'Total de Ativos', valor: resumoDashboard?.total_ativos ?? ativos.length, cor: '#38bdf8' },
+                  { label: 'Em Uso', valor: resumoDashboard?.ativos_por_status?.EM_USO ?? ativos.filter(a => a.status === 'EM_USO').length, cor: '#10b981' },
+                  { label: 'Alertas Estoque', valor: resumoDashboard?.alertas_reposicao ?? alertasEstoque, cor: '#f59e0b' },
+                  { label: 'Garantias Vencidas', valor: resumoDashboard?.garantias_vencidas ?? ativosGarantiaVencida.length, cor: '#ef4444' },
+                ].map(card => (
+                  <div key={card.label} style={cardStyle}>
+                    <div style={{ fontSize: '12px', color: '#64748b', marginBottom: '6px', fontWeight: '500' }}>{card.label}</div>
+                    <div style={{ fontSize: '32px', fontWeight: '700', color: card.cor }}>{card.valor}</div>
+                  </div>
+                ))}
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>
+                <div style={cardStyle}>
+                  <h4 style={{ margin: '0 0 16px', color: '#fff', fontSize: '15px' }}>Ativos por tipo</h4>
+                  {Object.entries(resumoDashboard?.ativos_por_tipo ?? ativos.reduce((acc, a) => {
+                    const t = a.tipo || 'OUTRO';
+                    acc[t] = (acc[t] || 0) + 1;
+                    return acc;
+                  }, {} as Record<string, number>)).map(([tipo, qtd]) => (
+                    <div key={tipo} style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 0', borderBottom: '1px solid #1f232b', fontSize: '14px' }}>
+                      <span style={{ color: '#94a3b8' }}>{TIPOS_EQUIPAMENTO.find(t => t.value === tipo)?.label ?? tipo}</span>
+                      <span style={{ color: '#fff', fontWeight: '600' }}>{qtd}</span>
+                    </div>
+                  ))}
+                  {(resumoDashboard?.total_ativos ?? ativos.length) === 0 && (
+                    <p style={{ color: '#64748b', fontSize: '14px', margin: 0 }}>Nenhum ativo cadastrado.</p>
+                  )}
+                </div>
+
+                <div style={cardStyle}>
+                  <h4 style={{ margin: '0 0 16px', color: '#fff', fontSize: '15px' }}>Itens com estoque baixo</h4>
+                  {(resumoDashboard?.itens_estoque_baixo ?? estoque.filter(i => i.alerta_reposicao).map(i => i.item)).length === 0 ? (
+                    <p style={{ color: '#10b981', fontSize: '14px', margin: 0 }}>Tudo OK — nenhum alerta.</p>
+                  ) : (
+                    (resumoDashboard?.itens_estoque_baixo ?? estoque.filter(i => i.alerta_reposicao).map(i => i.item)).map(item => (
+                      <div key={item} style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '8px 0', borderBottom: '1px solid #1f232b', fontSize: '14px', color: '#fbbf24' }}>
+                        <AlertTriangle size={14} /> {item}
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
+
+              {ativosGarantiaVencida.length > 0 && (
+                <div style={{ ...cardStyle, marginTop: '20px' }}>
+                  <h4 style={{ margin: '0 0 16px', color: '#ef4444', fontSize: '15px' }}>Garantias vencidas</h4>
+                  {ativosGarantiaVencida.map(a => (
+                    <div key={a.id} style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 0', borderBottom: '1px solid #1f232b', fontSize: '14px' }}>
+                      <span style={{ color: '#e2e8f0' }}>{a.patrimonio} — {a.equipamento}</span>
+                      <span style={{ color: '#64748b' }}>{a.data_garantia}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              <div style={{ display: 'flex', gap: '12px', marginTop: '24px' }}>
+                <button onClick={() => setAbaAtiva('ativos')} style={{ padding: '10px 20px', backgroundColor: '#3b82f6', border: 'none', borderRadius: '6px', color: '#fff', cursor: 'pointer', fontWeight: '600' }}>Ver Ativos</button>
+                <button onClick={() => setAbaAtiva('estoque')} style={{ padding: '10px 20px', backgroundColor: '#1e293b', border: '1px solid #334155', borderRadius: '6px', color: '#94a3b8', cursor: 'pointer', fontWeight: '500' }}>Ver Estoque</button>
+              </div>
+            </div>
+          )}
           
           {/* ABA 1: MAQUINAS */}
           {abaAtiva === 'ativos' && (
@@ -630,9 +768,14 @@ export default function App() {
                     </span>
                   )}
                 </div>
-                <button onClick={() => exportarCsv('estoque')} style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '8px 14px', backgroundColor: '#1e293b', color: '#38bdf8', border: '1px solid #334155', borderRadius: '6px', cursor: 'pointer', fontSize: '13px' }}>
-                  <Download size={14} /> Exportar CSV
-                </button>
+                <div style={{ display: 'flex', gap: '8px' }}>
+                  <button onClick={carregarHistoricoEstoque} style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '8px 14px', backgroundColor: '#1e293b', color: '#94a3b8', border: '1px solid #334155', borderRadius: '6px', cursor: 'pointer', fontSize: '13px' }}>
+                    <History size={14} /> Histórico
+                  </button>
+                  <button onClick={() => exportarCsv('estoque')} style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '8px 14px', backgroundColor: '#1e293b', color: '#38bdf8', border: '1px solid #334155', borderRadius: '6px', cursor: 'pointer', fontSize: '13px' }}>
+                    <Download size={14} /> Exportar CSV
+                  </button>
+                </div>
               </div>
 
               <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '12px', marginBottom: '20px' }}>
@@ -646,6 +789,38 @@ export default function App() {
                   <option value="ok">Estoque OK</option>
                 </select>
               </div>
+
+              {mostrarHistoricoEstoque && (
+                <div style={{ backgroundColor: '#13151a', border: '1px solid #1f232b', borderRadius: '12px', padding: '20px', marginBottom: '20px' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+                    <h4 style={{ margin: 0, color: '#38bdf8', fontSize: '16px' }}>
+                      <History size={16} style={{ display: 'inline', marginRight: '6px' }} />
+                      Histórico de movimentações
+                    </h4>
+                    <button onClick={() => { setMostrarHistoricoEstoque(false); setHistoricoEstoque([]); }} style={{ background: 'none', border: 'none', color: '#64748b', cursor: 'pointer' }}>✕</button>
+                  </div>
+                  {historicoEstoque.length === 0 ? (
+                    <p style={{ color: '#64748b', margin: 0, fontSize: '14px' }}>Nenhuma movimentação registrada.</p>
+                  ) : (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', maxHeight: '240px', overflowY: 'auto' }}>
+                      {historicoEstoque.map(h => {
+                        const item = estoque.find(i => i.id === h.item_id);
+                        return (
+                          <div key={h.id} style={{ padding: '10px 12px', backgroundColor: '#0f1115', borderRadius: '6px', fontSize: '13px' }}>
+                            <span style={{ color: '#94a3b8' }}>{new Date(h.data_movimentacao).toLocaleString('pt-BR')}</span>
+                            {' — '}
+                            <strong style={{ color: '#e2e8f0' }}>{item?.item ?? `Item #${h.item_id}`}</strong>
+                            {' · '}
+                            <span style={{ color: h.tipo === 'ENTRADA' ? '#10b981' : '#f59e0b' }}>{h.tipo}</span>
+                            {' '}{h.quantidade_alterada} un
+                            {h.justificativa && <span style={{ color: '#64748b' }}> — {h.justificativa}</span>}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              )}
 
               {loadingEstoque ? <p style={{ color: '#64748b' }}>Carregando...</p> : estoqueFiltrado.length === 0 ? (
                 <p style={{ color: '#64748b' }}>Nenhum item encontrado.</p>
@@ -692,7 +867,7 @@ export default function App() {
           )}
 
           {/* ABAS FUTURAS: PROVISÓRIAS EM BREVE */}
-          {(abaAtiva === 'dashboard' || abaAtiva === 'manutencao' || abaAtiva === 'compras') && (
+          {(abaAtiva === 'manutencao' || abaAtiva === 'compras') && (
             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '60px', borderRadius: '12px', border: '2px dashed #1f232b', backgroundColor: '#13151a', textAlign: 'center' }}>
               <div style={{ width: '50px', height: '50px', borderRadius: '12px', backgroundColor: '#1e293b', display: 'grid', placeItems: 'center', color: '#3b82f6', marginBottom: '16px' }}>
                 <Boxes size={24} />

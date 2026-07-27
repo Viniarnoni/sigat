@@ -7,6 +7,18 @@ Versionamento: [docs/VERSIONAMENTO.md](../docs/VERSIONAMENTO.md)
 
 ---
 
+## [1.0.0] - 2026-07-27
+
+> MAJOR=1 (produção) · MINOR=0 · PATCH=0 — go-live
+
+### Adicionado
+- Dashboard executivo com totais, alertas e garantias vencidas
+- Histórico de movimentações de estoque
+- Banner de erro quando a API está indisponível
+- Tela inicial no Dashboard
+
+---
+
 ## [0.3.0] - 2026-07-27
 
 > MAJOR=0 (dev) · MINOR=3 (tipos, garantia, histórico) · PATCH=0

@@ -18,9 +18,9 @@
 
 | Componente | Versão | Significado |
 |------------|--------|-------------|
-| Backend | **0.3.0** | dev · Fase 3 |
-| Frontend | **0.3.0** | dev · Fase 3 |
+| Backend | **1.0.0** | produção · go-live |
+| Frontend | **1.0.0** | produção · go-live |
 
-## Próxima release
+## Próximo passo
 
-**1.0.0** — Go-live: estabilização e uso contínuo na empresa.
+Uso contínuo na empresa + backups semanais. Expansões futuras (MINOR 4+): manutenção, compras.

@@ -4,8 +4,8 @@ Sistema interno para inventário de equipamentos, controle de almoxarifado e ges
 
 | Componente | Versão atual | Stack |
 |------------|--------------|-------|
-| **Backend** | `0.3.0` | FastAPI, SQLAlchemy, PostgreSQL, Alembic |
-| **Frontend** | `0.3.0` | React 18, Vite, TypeScript |
+| **Backend** | `1.0.0` | FastAPI, SQLAlchemy, PostgreSQL, Alembic |
+| **Frontend** | `1.0.0` | React 18, Vite, TypeScript |
 
 Versão no formato **`MAJOR.MINOR.PATCH`**: fase do plano = MINOR · produção = MAJOR 1. Ver [docs/VERSIONAMENTO.md](docs/VERSIONAMENTO.md).
 
@@ -26,6 +26,7 @@ sigat/
 | [docs/PLANO.md](docs/PLANO.md) | Roadmap por fases com metas de versão |
 | [docs/VERSIONAMENTO.md](docs/VERSIONAMENTO.md) | Política de versionamento (front e back) |
 | [backend/README_BACKEND.md](backend/README_BACKEND.md) | Arquitetura técnica do backend |
+| [docs/BACKUP.md](docs/BACKUP.md) | Procedimento de backup do PostgreSQL |
 | [backend/CHANGELOG.md](backend/CHANGELOG.md) | Histórico de releases do backend |
 | [frontend/CHANGELOG.md](frontend/CHANGELOG.md) | Histórico de releases do frontend |
 
@@ -38,7 +39,7 @@ cd backend
 docker compose up -d
 ```
 
-PostgreSQL na porta **5433** (`sigat_db` / `postgres` / `rootpassword`).
+PostgreSQL na porta **5434** (`sigat_db` / `postgres` / `rootpassword`).
 
 ### 2. Backend
 
@@ -65,12 +66,12 @@ npm run dev
 
 ## Compatibilidade entre versões
 
-O frontend **0.3.x** é compatível com o backend **0.3.x** (mesmo MINOR).
+O frontend **1.0.x** é compatível com o backend **1.0.x** (mesmo MAJOR).
 
-## Status atual (0.3.0)
+## Status atual (1.0.0)
 
-**Leitura:** dev · Fase 3 · tipos, garantia e histórico de ativos.
+**Leitura:** produção · go-live · uso contínuo na empresa.
 
-**Funcional:** inventário completo, busca/filtros, export CSV, alertas de estoque, histórico de mudanças.
+**Funcional:** inventário, estoque, busca/filtros, export CSV, dashboard, históricos, alertas.
 
-**Próximo passo (1.0.0):** estabilização para uso contínuo na empresa.
+**Próximo passo:** uso diário + backups semanais ([docs/BACKUP.md](docs/BACKUP.md)).
