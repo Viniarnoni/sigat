@@ -1,10 +1,9 @@
 import sys
-import os
+from pathlib import Path
 
-# Define a raiz absoluta do projeto como prioridade zero de importação
-root_path = os.path.abspath("C:/sigat/backend")
-if root_path not in sys.path:
-    sys.path.insert(0, root_path)
+BACKEND_ROOT = Path(__file__).resolve().parent
+if str(BACKEND_ROOT) not in sys.path:
+    sys.path.insert(0, str(BACKEND_ROOT))
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -22,6 +21,7 @@ app.add_middleware(
 )
 
 app.include_router(api_router, prefix="/api/v1")
+
 
 @app.get("/")
 def root():

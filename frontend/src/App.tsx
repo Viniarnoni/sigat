@@ -209,7 +209,7 @@ export default function App() {
   return (
     <div style={{ display: 'flex', minHeight: '100vh', backgroundColor: '#0f1115', color: '#e1e1e6', fontFamily: 'Inter, system-ui, sans-serif' }}>
       
-      {/* SIDEBAR DESIGN MODERNO (Estilo Zenith Antigo) */}
+      {/* SIDEBAR */}
       <aside style={{ width: '260px', backgroundColor: '#13151a', borderRight: '1px solid #1f232b', display: 'flex', flexDirection: 'column', padding: '24px 16px' }}>
         
         {/* LOGO HEADER */}
