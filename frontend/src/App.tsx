@@ -1,4 +1,5 @@
 ﻿import React, { useState, useEffect } from 'react';
+import { API_BASE_URL, FRONTEND_VERSION } from './config/version';
 import { 
   Laptop, 
   Package, 
@@ -53,9 +54,18 @@ export default function App() {
     nome: '', quantidade: 0, descricao: ''
   });
 
+  const [backendVersion, setBackendVersion] = useState<string | null>(null);
+
+  useEffect(() => {
+    fetch(`${API_BASE_URL}/version`)
+      .then(res => res.ok ? res.json() : null)
+      .then(data => setBackendVersion(data?.backend ?? null))
+      .catch(() => setBackendVersion(null));
+  }, []);
+
   const carregarAtivos = async () => {
     try {
-      const response = await fetch('http://localhost:8000/api/v1/ativos/');
+      const response = await fetch(`${API_BASE_URL}/api/v1/ativos/`);
       if (response.ok) setAtivos(await response.json());
     } catch (err) { console.error(err); }
     finally { setLoadingAtivos(false); }
@@ -63,7 +73,7 @@ export default function App() {
 
   const carregarEstoque = async () => {
     try {
-      const response = await fetch('http://localhost:8000/api/v1/estoque/');
+      const response = await fetch(`${API_BASE_URL}/api/v1/estoque/`);
       if (response.ok) setEstoque(await response.json());
     } catch (err) { console.error(err); }
     finally { setLoadingEstoque(false); }
@@ -89,7 +99,7 @@ export default function App() {
     };
 
     try {
-      const url = editandoAtivo ? `http://localhost:8000/api/v1/ativos/${editandoAtivo.id}` : 'http://localhost:8000/api/v1/ativos/';
+      const url = editandoAtivo ? `${API_BASE_URL}/api/v1/ativos/${editandoAtivo.id}` : `${API_BASE_URL}/api/v1/ativos/`;
       const method = editandoAtivo ? 'PUT' : 'POST';
 
       const response = await fetch(url, {
@@ -109,7 +119,7 @@ export default function App() {
   const deletarAtivo = async (id: number) => {
     if(!confirm("Tem certeza que deseja remover esta máquina?")) return;
     try {
-      const response = await fetch(`http://localhost:8000/api/v1/ativos/${id}`, { method: 'DELETE' });
+      const response = await fetch(`${API_BASE_URL}/api/v1/ativos/${id}`, { method: 'DELETE' });
       if (response.ok) {
         alert("Máquina removida!");
         carregarAtivos();
@@ -136,7 +146,7 @@ export default function App() {
     e.preventDefault();
     try {
       if (editandoEstoque) {
-        const response = await fetch(`http://localhost:8000/api/v1/estoque/${editandoEstoque.id}/quantidade`, {
+        const response = await fetch(`${API_BASE_URL}/api/v1/estoque/${editandoEstoque.id}/quantidade`, {
           method: 'PATCH',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -156,7 +166,7 @@ export default function App() {
           quantidade: estoqueForm.quantidade,
           descricao: estoqueForm.descricao.trim() || null
         };
-        const response = await fetch('http://localhost:8000/api/v1/estoque/', {
+        const response = await fetch(`${API_BASE_URL}/api/v1/estoque/`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(dadosEstoque)
@@ -176,7 +186,7 @@ export default function App() {
   const deletarEstoque = async (id: number) => {
     if(!confirm("Tem certeza que deseja remover este item do almoxarifado?")) return;
     try {
-      const response = await fetch(`http://localhost:8000/api/v1/estoque/${id}`, { method: 'DELETE' });
+      const response = await fetch(`${API_BASE_URL}/api/v1/estoque/${id}`, { method: 'DELETE' });
       if (response.ok) {
         alert("Insumo removido do estoque!");
         carregarEstoque();
@@ -275,7 +285,8 @@ export default function App() {
             <span style={{ fontSize: '18px', fontWeight: '600', color: '#fff' }}>{getTituloAba()}</span>
           </div>
           <div style={{ fontSize: '13px', color: '#64748b', fontWeight: '500' }}>
-            SIGAT — v1.0.0
+            SIGAT v{FRONTEND_VERSION}
+            {backendVersion ? ` · API v${backendVersion}` : ' · API indisponível'}
           </div>
         </header>
 

@@ -1,8 +1,11 @@
 # ============================================================
-# SIGAT - Sistema Integrado de Gest?o de Ativos de TI
+# SIGAT - Sistema Integrado de Gestão de Ativos de TI
 # Arquivo: README_BACKEND.md
-# Prop?sito: Documenta??o t?cnica geral da arquitetura do Backend
+# Versão: 0.0.0  (MAJOR=dev · MINOR=baseline · PATCH=inicial)
+# Propósito: Documentação técnica geral da arquitetura do Backend
 # ============================================================
+
+> Roadmap e versionamento: [docs/PLANO.md](../docs/PLANO.md) · [docs/VERSIONAMENTO.md](../docs/VERSIONAMENTO.md)
 
 ## ?? Vis?o Geral do Sistema
 O SIGAT ? um ecossistema projetado para o controle centralizado de infraestrutura de TI, cobrindo o gerenciamento de colaboradores (usu?rios), invent?rio de m?quinas (ativos f?sicos) e insumos (estoque de consum?veis).
@@ -27,7 +30,8 @@ O backend foi constru?do utilizando **FastAPI** e **SQLAlchemy**, estruturado no
 ome (String, Obrigat?rio)
 - email (String, ?nico, Validado por formato)
 - hashed_password (String, Criptografada via hashlib PBKDF2)
-- ole (Enum: Administrador, T?cnico, Usu?rio Comum)
+- 
+ole (Enum: Administrador, T?cnico, Usu?rio Comum)
 
 ### 2. Tabela: tivos
 - id (Integer, PK, Serial)
