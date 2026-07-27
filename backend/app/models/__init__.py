@@ -1,5 +1,5 @@
 from app.core.database import Base
 from app.models.usuario import Usuario
-from app.models.ativo import Ativo
+from app.models.ativo import Ativo, HistoricoAtivo
 from app.models.estoque import Estoque
-from .historico import HistoricoMovimentacao
+from app.models.historico import HistoricoMovimentacao

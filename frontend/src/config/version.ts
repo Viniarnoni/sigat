@@ -1,5 +1,5 @@
 /** Versão canônica do frontend — manter sincronizada com package.json */
-export const FRONTEND_VERSION = '0.2.0';
+export const FRONTEND_VERSION = '0.3.0';
 
 export const API_BASE_URL =
   import.meta.env.VITE_API_URL ?? 'http://localhost:8000';

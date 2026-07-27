@@ -12,7 +12,7 @@ class Settings(BaseSettings):
     
     @property
     def DATABASE_URL(self) -> str:
-        return f"postgresql://{self.POSTGRES_USER}:{self.POSTGRES_PASSWORD}@{self.POSTGRES_SERVER}:5433/{self.POSTGRES_DB}"
+        return f"postgresql://{self.POSTGRES_USER}:{self.POSTGRES_PASSWORD}@{self.POSTGRES_SERVER}:5434/{self.POSTGRES_DB}"
 
     # Segurança (Gerados valores padrão para desenvolvimento)
     SECRET_KEY: str = "SUPER_SECRET_KEY_DASH_123_CHANGE_ME_IN_PRODUCTION"

@@ -4,8 +4,8 @@ Sistema interno para inventário de equipamentos, controle de almoxarifado e ges
 
 | Componente | Versão atual | Stack |
 |------------|--------------|-------|
-| **Backend** | `0.2.0` | FastAPI, SQLAlchemy, PostgreSQL, Alembic |
-| **Frontend** | `0.2.0` | React 18, Vite, TypeScript |
+| **Backend** | `0.3.0` | FastAPI, SQLAlchemy, PostgreSQL, Alembic |
+| **Frontend** | `0.3.0` | React 18, Vite, TypeScript |
 
 Versão no formato **`MAJOR.MINOR.PATCH`**: fase do plano = MINOR · produção = MAJOR 1. Ver [docs/VERSIONAMENTO.md](docs/VERSIONAMENTO.md).
 
@@ -65,12 +65,12 @@ npm run dev
 
 ## Compatibilidade entre versões
 
-O frontend **0.2.x** é compatível com o backend **0.2.x** (mesmo MINOR).
+O frontend **0.3.x** é compatível com o backend **0.3.x** (mesmo MINOR).
 
-## Status atual (0.2.0)
+## Status atual (0.3.0)
 
-**Leitura:** dev · Fase 2 · busca, export CSV e alertas de estoque.
+**Leitura:** dev · Fase 3 · tipos, garantia e histórico de ativos.
 
-**Funcional:** cadastro de máquinas e estoque, busca/filtros, exportação CSV, alertas de reposição.
+**Funcional:** inventário completo, busca/filtros, export CSV, alertas de estoque, histórico de mudanças.
 
-**Próximo passo (0.3.0):** tipos de equipamento, garantia e histórico de ativos.
+**Próximo passo (1.0.0):** estabilização para uso contínuo na empresa.

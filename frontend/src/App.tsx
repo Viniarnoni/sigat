@@ -11,22 +11,58 @@ import {
   ShieldCheck,
   Boxes,
   Download,
-  Search
+  Search,
+  History
 } from 'lucide-react';
+
+const TIPOS_EQUIPAMENTO = [
+  { value: 'NOTEBOOK', label: 'Notebook' },
+  { value: 'DESKTOP', label: 'Desktop' },
+  { value: 'MONITOR', label: 'Monitor' },
+  { value: 'IMPRESSORA', label: 'Impressora' },
+  { value: 'CELULAR', label: 'Celular' },
+  { value: 'OUTRO', label: 'Outro' },
+];
+
+const LABEL_CAMPO: Record<string, string> = {
+  usuario_responsavel: 'Responsável',
+  setor: 'Setor',
+  status: 'Status',
+  localizacao: 'Localização',
+};
+
+const formAtivoVazio = () => ({
+  tipo: 'NOTEBOOK', equipamento: '', responsavel: '', setor: '', localizacao: '',
+  status: 'EM_USO', data_aquisicao: '', data_garantia: '',
+  processador: '', memoria_ram: '', armazenamento: '', placa_grafica: '', observacoes: ''
+});
 
 interface Ativo {
   id: number;
   patrimonio: string;
+  tipo?: string;
   equipamento: string;
   usuario_responsavel?: string;
   responsavel?: string;
   setor: string;
+  localizacao?: string;
   status: string;
+  data_aquisicao?: string;
+  data_garantia?: string;
   processador?: string;
   memoria_ram?: string;
   armazenamento?: string;
   observacoes?: string;
   placa_grafica?: string;
+}
+
+interface HistoricoAtivo {
+  id: number;
+  ativo_id: number;
+  campo: string;
+  valor_anterior?: string;
+  valor_novo?: string;
+  data_alteracao: string;
 }
 
 interface ItemEstoque {
@@ -46,10 +82,7 @@ export default function App() {
   const [ativos, setAtivos] = useState<Ativo[]>([]);
   const [loadingAtivos, setLoadingAtivos] = useState(true);
   const [editandoAtivo, setEditandoAtivo] = useState<Ativo | null>(null);
-  const [ativoForm, setAtivoForm] = useState({
-    equipamento: '', responsavel: '', setor: '', status: 'EM_USO',
-    processador: '', memoria_ram: '', armazenamento: '', placa_grafica: '', observacoes: ''
-  });
+  const [ativoForm, setAtivoForm] = useState(formAtivoVazio());
 
   const [estoque, setEstoque] = useState<ItemEstoque[]>([]);
   const [loadingEstoque, setLoadingEstoque] = useState(true);
@@ -63,6 +96,10 @@ export default function App() {
   const [buscaAtivo, setBuscaAtivo] = useState('');
   const [filtroStatusAtivo, setFiltroStatusAtivo] = useState('');
   const [filtroSetorAtivo, setFiltroSetorAtivo] = useState('');
+  const [filtroTipoAtivo, setFiltroTipoAtivo] = useState('');
+
+  const [historicoAtivo, setHistoricoAtivo] = useState<HistoricoAtivo[]>([]);
+  const [ativoHistorico, setAtivoHistorico] = useState<Ativo | null>(null);
 
   const [buscaEstoque, setBuscaEstoque] = useState('');
   const [filtroAlertaEstoque, setFiltroAlertaEstoque] = useState('');
@@ -98,10 +135,14 @@ export default function App() {
   const handleAtivoSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const dadosParaEnviar = {
+      tipo: ativoForm.tipo,
       equipamento: ativoForm.equipamento,
       usuario_responsavel: ativoForm.responsavel,
       setor: ativoForm.setor,
+      localizacao: ativoForm.localizacao.trim() || null,
       status: ativoForm.status,
+      data_aquisicao: ativoForm.data_aquisicao || null,
+      data_garantia: ativoForm.data_garantia || null,
       processador: ativoForm.processador.trim() || null,
       memoria_ram: ativoForm.memoria_ram.trim() || null,
       armazenamento: ativoForm.armazenamento.trim() || null,
@@ -120,9 +161,12 @@ export default function App() {
       });
       if (response.ok) {
         alert(editandoAtivo ? "Computador atualizado com sucesso!" : "Computador cadastrado com sucesso!");
-        setAtivoForm({ equipamento: '', responsavel: '', setor: '', status: 'EM_USO', processador: '', memoria_ram: '', armazenamento: '', placa_grafica: '', observacoes: '' });
+        setAtivoForm(formAtivoVazio());
         setEditandoAtivo(null);
         carregarAtivos();
+      } else {
+        const erro = await response.json();
+        alert("Erro: " + (erro.detail || JSON.stringify(erro)));
       }
     } catch (err) { console.error(err); }
   };
@@ -141,10 +185,14 @@ export default function App() {
   const iniciarEdicaoAtivo = (ativo: Ativo) => {
     setEditandoAtivo(ativo);
     setAtivoForm({
+      tipo: ativo.tipo || 'NOTEBOOK',
       equipamento: ativo.equipamento,
       responsavel: ativo.usuario_responsavel || ativo.responsavel || '',
       setor: ativo.setor,
+      localizacao: ativo.localizacao || '',
       status: ativo.status,
+      data_aquisicao: ativo.data_aquisicao || '',
+      data_garantia: ativo.data_garantia || '',
       processador: ativo.processador || '',
       memoria_ram: ativo.memoria_ram || '',
       armazenamento: ativo.armazenamento || '',
@@ -152,6 +200,18 @@ export default function App() {
       observacoes: ativo.observacoes || ''
     });
   };
+
+  const verHistoricoAtivo = async (ativo: Ativo) => {
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/v1/ativos/${ativo.id}/historico`);
+      if (response.ok) {
+        setHistoricoAtivo(await response.json());
+        setAtivoHistorico(ativo);
+      }
+    } catch (err) { console.error(err); }
+  };
+
+  const garantiaExpirada = (data?: string) => data ? new Date(data) < new Date() : false;
 
   const handleEstoqueSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -211,6 +271,7 @@ export default function App() {
       if (buscaAtivo) params.set('q', buscaAtivo);
       if (filtroStatusAtivo) params.set('status', filtroStatusAtivo);
       if (filtroSetorAtivo) params.set('setor', filtroSetorAtivo);
+      if (filtroTipoAtivo) params.set('tipo', filtroTipoAtivo);
       window.open(`${API_BASE_URL}/api/v1/ativos/export?${params}`, '_blank');
     } else {
       if (buscaEstoque) params.set('q', buscaEstoque);
@@ -227,6 +288,7 @@ export default function App() {
     }
     if (filtroStatusAtivo && a.status !== filtroStatusAtivo) return false;
     if (filtroSetorAtivo && !a.setor.toLowerCase().includes(filtroSetorAtivo.toLowerCase())) return false;
+    if (filtroTipoAtivo && a.tipo !== filtroTipoAtivo) return false;
     return true;
   });
 
@@ -348,7 +410,13 @@ export default function App() {
                 <h3 style={{ color: '#38bdf8', marginTop: 0, marginBottom: '5px', fontSize: '20px', fontWeight: '600' }}>{editandoAtivo ? "📝 Editar Máquina" : "Cadastrar Nova Máquina"}</h3>
                 <p style={{ fontSize: '12px', color: '#64748b', marginBottom: '20px' }}>* O código de patrimônio será gerenciado pelo servidor.</p>
 
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px', marginBottom: '20px' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '20px', marginBottom: '20px' }}>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '14px', marginBottom: '8px', color: '#94a3b8' }}>Tipo de Equipamento:</label>
+                    <select value={ativoForm.tipo} onChange={e => setAtivoForm({...ativoForm, tipo: e.target.value})} style={{ width: '100%', padding: '10px', backgroundColor: '#0f1115', border: '1px solid #1f232b', borderRadius: '6px', color: '#fff', boxSizing: 'border-box' }}>
+                      {TIPOS_EQUIPAMENTO.map(t => <option key={t.value} value={t.value}>{t.label}</option>)}
+                    </select>
+                  </div>
                   <div>
                     <label style={{ display: 'block', fontSize: '14px', marginBottom: '8px', color: '#94a3b8' }}>Modelo do Equipamento:</label>
                     <input type="text" value={ativoForm.equipamento} onChange={e => setAtivoForm({...ativoForm, equipamento: e.target.value})} required style={{ width: '100%', padding: '10px', backgroundColor: '#0f1115', border: '1px solid #1f232b', borderRadius: '6px', color: '#fff', boxSizing: 'border-box' }} />
@@ -362,12 +430,24 @@ export default function App() {
                     <input type="text" value={ativoForm.setor} onChange={e => setAtivoForm({...ativoForm, setor: e.target.value})} required style={{ width: '100%', padding: '10px', backgroundColor: '#0f1115', border: '1px solid #1f232b', borderRadius: '6px', color: '#fff', boxSizing: 'border-box' }} />
                   </div>
                   <div>
+                    <label style={{ display: 'block', fontSize: '14px', marginBottom: '8px', color: '#94a3b8' }}>Localização (sala/andar):</label>
+                    <input type="text" value={ativoForm.localizacao} onChange={e => setAtivoForm({...ativoForm, localizacao: e.target.value})} style={{ width: '100%', padding: '10px', backgroundColor: '#0f1115', border: '1px solid #1f232b', borderRadius: '6px', color: '#fff', boxSizing: 'border-box' }} />
+                  </div>
+                  <div>
                     <label style={{ display: 'block', fontSize: '14px', marginBottom: '8px', color: '#94a3b8' }}>Status:</label>
                     <select value={ativoForm.status} onChange={e => setAtivoForm({...ativoForm, status: e.target.value})} style={{ width: '100%', padding: '10px', backgroundColor: '#0f1115', border: '1px solid #1f232b', borderRadius: '6px', color: '#fff', boxSizing: 'border-box' }}>
                       <option value="EM_USO">Em Uso</option>
                       <option value="DISPONIVEL">Disponível</option>
                       <option value="MANUTENCAO">Manutenção</option>
                     </select>
+                  </div>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '14px', marginBottom: '8px', color: '#94a3b8' }}>Data de Aquisição:</label>
+                    <input type="date" value={ativoForm.data_aquisicao} onChange={e => setAtivoForm({...ativoForm, data_aquisicao: e.target.value})} style={{ width: '100%', padding: '10px', backgroundColor: '#0f1115', border: '1px solid #1f232b', borderRadius: '6px', color: '#fff', boxSizing: 'border-box' }} />
+                  </div>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '14px', marginBottom: '8px', color: '#94a3b8' }}>Fim da Garantia:</label>
+                    <input type="date" value={ativoForm.data_garantia} onChange={e => setAtivoForm({...ativoForm, data_garantia: e.target.value})} style={{ width: '100%', padding: '10px', backgroundColor: '#0f1115', border: '1px solid #1f232b', borderRadius: '6px', color: '#fff', boxSizing: 'border-box' }} />
                   </div>
                 </div>
 
@@ -400,7 +480,7 @@ export default function App() {
                   {editandoAtivo ? "Salvar Alterações" : "Salvar Computador"}
                 </button>
                 {editandoAtivo && (
-                  <button type="button" onClick={() => { setEditandoAtivo(null); setAtivoForm({ equipamento: '', responsavel: '', setor: '', status: 'EM_USO', processador: '', memoria_ram: '', armazenamento: '', placa_grafica: '', observacoes: '' }); }} style={{ padding: '12px 24px', backgroundColor: '#475569', color: '#fff', border: 'none', borderRadius: '6px', cursor: 'pointer' }}>Cancelar</button>
+                  <button type="button" onClick={() => { setEditandoAtivo(null); setAtivoForm(formAtivoVazio()); }} style={{ padding: '12px 24px', backgroundColor: '#475569', color: '#fff', border: 'none', borderRadius: '6px', cursor: 'pointer' }}>Cancelar</button>
                 )}
               </form>
 
@@ -413,11 +493,15 @@ export default function App() {
                 </button>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr', gap: '12px', marginBottom: '20px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr 1fr', gap: '12px', marginBottom: '20px' }}>
                 <div style={{ position: 'relative' }}>
                   <Search size={16} color="#64748b" style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)' }} />
                   <input type="text" placeholder="Buscar patrimônio, equipamento, responsável..." value={buscaAtivo} onChange={e => setBuscaAtivo(e.target.value)} style={{ width: '100%', padding: '10px 10px 10px 36px', backgroundColor: '#13151a', border: '1px solid #1f232b', borderRadius: '6px', color: '#fff', boxSizing: 'border-box' }} />
                 </div>
+                <select value={filtroTipoAtivo} onChange={e => setFiltroTipoAtivo(e.target.value)} style={{ padding: '10px', backgroundColor: '#13151a', border: '1px solid #1f232b', borderRadius: '6px', color: '#fff' }}>
+                  <option value="">Todos os tipos</option>
+                  {TIPOS_EQUIPAMENTO.map(t => <option key={t.value} value={t.value}>{t.label}</option>)}
+                </select>
                 <select value={filtroStatusAtivo} onChange={e => setFiltroStatusAtivo(e.target.value)} style={{ padding: '10px', backgroundColor: '#13151a', border: '1px solid #1f232b', borderRadius: '6px', color: '#fff' }}>
                   <option value="">Todos os status</option>
                   <option value="EM_USO">Em Uso</option>
@@ -427,6 +511,35 @@ export default function App() {
                 <input type="text" placeholder="Filtrar setor..." value={filtroSetorAtivo} onChange={e => setFiltroSetorAtivo(e.target.value)} style={{ padding: '10px', backgroundColor: '#13151a', border: '1px solid #1f232b', borderRadius: '6px', color: '#fff', boxSizing: 'border-box' }} />
               </div>
 
+              {ativoHistorico && (
+                <div style={{ backgroundColor: '#13151a', border: '1px solid #1f232b', borderRadius: '12px', padding: '20px', marginBottom: '20px' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+                    <h4 style={{ margin: 0, color: '#38bdf8', fontSize: '16px' }}>
+                      <History size={16} style={{ display: 'inline', marginRight: '6px' }} />
+                      Histórico — {ativoHistorico.patrimonio}
+                    </h4>
+                    <button onClick={() => { setAtivoHistorico(null); setHistoricoAtivo([]); }} style={{ background: 'none', border: 'none', color: '#64748b', cursor: 'pointer' }}>✕</button>
+                  </div>
+                  {historicoAtivo.length === 0 ? (
+                    <p style={{ color: '#64748b', margin: 0, fontSize: '14px' }}>Nenhuma alteração registrada.</p>
+                  ) : (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                      {historicoAtivo.map(h => (
+                        <div key={h.id} style={{ padding: '10px 12px', backgroundColor: '#0f1115', borderRadius: '6px', fontSize: '13px' }}>
+                          <span style={{ color: '#94a3b8' }}>{new Date(h.data_alteracao).toLocaleString('pt-BR')}</span>
+                          {' — '}
+                          <strong style={{ color: '#e2e8f0' }}>{LABEL_CAMPO[h.campo] || h.campo}</strong>
+                          {': '}
+                          <span style={{ color: '#ef4444' }}>{h.valor_anterior || '—'}</span>
+                          {' → '}
+                          <span style={{ color: '#10b981' }}>{h.valor_novo || '—'}</span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+
               {loadingAtivos ? <p style={{ color: '#64748b' }}>Carregando...</p> : ativosFiltrados.length === 0 ? (
                 <p style={{ color: '#64748b' }}>Nenhuma máquina encontrada.</p>
               ) : (
@@ -435,6 +548,7 @@ export default function App() {
                     <thead>
                       <tr style={{ backgroundColor: '#0f1115', borderBottom: '2px solid #1f232b' }}>
                         <th style={{ padding: '14px 16px', color: '#94a3b8', fontSize: '13px', fontWeight: '600' }}>Patrimônio</th>
+                        <th style={{ padding: '14px 16px', color: '#94a3b8', fontSize: '13px', fontWeight: '600' }}>Tipo</th>
                         <th style={{ padding: '14px 16px', color: '#94a3b8', fontSize: '13px', fontWeight: '600' }}>Equipamento</th>
                         <th style={{ padding: '14px 16px', color: '#94a3b8', fontSize: '13px', fontWeight: '600' }}>Dono</th>
                         <th style={{ padding: '14px 16px', color: '#94a3b8', fontSize: '13px', fontWeight: '600' }}>Setor</th>
@@ -447,7 +561,13 @@ export default function App() {
                       {ativosFiltrados.map(a => (
                         <tr key={a.id} style={{ borderBottom: '1px solid #1f232b' }}>
                           <td style={{ padding: '14px 16px', fontWeight: 'bold', color: '#38bdf8' }}>{a.patrimonio}</td>
-                          <td style={{ padding: '14px 16px', color: '#e2e8f0' }}>{a.equipamento}</td>
+                          <td style={{ padding: '14px 16px', fontSize: '12px', color: '#94a3b8' }}>{TIPOS_EQUIPAMENTO.find(t => t.value === a.tipo)?.label || a.tipo || '—'}</td>
+                          <td style={{ padding: '14px 16px', color: '#e2e8f0' }}>
+                            {a.equipamento}
+                            {garantiaExpirada(a.data_garantia) && (
+                              <span style={{ marginLeft: '6px', padding: '2px 6px', borderRadius: '4px', fontSize: '10px', fontWeight: 'bold', backgroundColor: '#7f1d1d', color: '#fca5a5' }}>GARANTIA</span>
+                            )}
+                          </td>
                           <td style={{ padding: '14px 16px', color: '#e2e8f0' }}>{a.usuario_responsavel || a.responsavel}</td>
                           <td style={{ padding: '14px 16px', color: '#94a3b8' }}>{a.setor}</td>
                           <td style={{ padding: '14px 16px', fontSize: '13px', color: '#64748b' }}>{a.processador || '—'} / {a.memoria_ram || '—'}{a.placa_grafica ? ` / ${a.placa_grafica}` : ''}</td>
@@ -455,6 +575,7 @@ export default function App() {
                             <span style={{ padding: '4px 8px', borderRadius: '6px', fontSize: '11px', fontWeight: 'bold', backgroundColor: '#0c4a6e', color: '#38bdf8' }}>{a.status}</span>
                           </td>
                           <td style={{ padding: '14px 16px' }}>
+                            <button onClick={() => verHistoricoAtivo(a)} style={{ padding: '4px 10px', marginRight: '6px', backgroundColor: '#6366f1', border: 'none', borderRadius: '4px', color: '#fff', cursor: 'pointer', fontWeight: 'bold', fontSize: '12px' }}>Hist</button>
                             <button onClick={() => iniciarEdicaoAtivo(a)} style={{ padding: '4px 10px', marginRight: '6px', backgroundColor: '#f59e0b', border: 'none', borderRadius: '4px', color: '#000', cursor: 'pointer', fontWeight: 'bold', fontSize: '12px' }}>Editar</button>
                             <button onClick={() => deletarAtivo(a.id)} style={{ padding: '4px 10px', backgroundColor: '#ef4444', border: 'none', borderRadius: '4px', color: '#fff', cursor: 'pointer', fontSize: '12px' }}>Excluir</button>
                           </td>

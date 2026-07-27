@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
-from app.schemas.ativo import AtivoCreate, AtivoResponse, AtivoUpdate
+from app.schemas.ativo import AtivoCreate, AtivoResponse, AtivoUpdate, HistoricoAtivoResponse
 from app.services.ativo_service import ativo_service
 
 router = APIRouter()
@@ -13,11 +13,12 @@ router = APIRouter()
 @router.get("/export")
 def exportar_ativos_csv(
     q: Optional[str] = None,
+    tipo: Optional[str] = None,
     status: Optional[str] = None,
     setor: Optional[str] = None,
     db: Session = Depends(get_db),
 ):
-    return ativo_service.exportar_csv(db, q=q, status=status, setor=setor)
+    return ativo_service.exportar_csv(db, q=q, tipo=tipo, status=status, setor=setor)
 
 
 @router.post("/", response_model=AtivoResponse)
@@ -28,6 +29,7 @@ def cadastrar_ativo(ativo_in: AtivoCreate, db: Session = Depends(get_db)):
 @router.get("/", response_model=List[AtivoResponse])
 def listar_ativos(
     q: Optional[str] = None,
+    tipo: Optional[str] = None,
     status: Optional[str] = None,
     setor: Optional[str] = None,
     skip: int = 0,
@@ -35,8 +37,13 @@ def listar_ativos(
     db: Session = Depends(get_db),
 ):
     return ativo_service.listar_ativos(
-        db, q=q, status=status, setor=setor, skip=skip, limit=limit
+        db, q=q, tipo=tipo, status=status, setor=setor, skip=skip, limit=limit
     )
+
+
+@router.get("/{ativo_id}/historico", response_model=List[HistoricoAtivoResponse])
+def listar_historico_ativo(ativo_id: int, db: Session = Depends(get_db)):
+    return ativo_service.listar_historico(db, ativo_id=ativo_id)
 
 
 @router.put("/{ativo_id}", response_model=AtivoResponse)

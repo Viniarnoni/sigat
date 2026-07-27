@@ -7,6 +7,18 @@ Versionamento: [docs/VERSIONAMENTO.md](../docs/VERSIONAMENTO.md)
 
 ---
 
+## [0.3.0] - 2026-07-27
+
+> MAJOR=0 (dev) · MINOR=3 (tipos, garantia, histórico) · PATCH=0
+
+### Adicionado
+- Campos: tipo, localização, data_aquisicao, data_garantia
+- Tabela e API de histórico de alterações de ativos
+- Filtro por tipo na listagem e export CSV
+- Validação de patrimônio duplicado
+
+---
+
 ## [0.2.0] - 2026-07-27
 
 > MAJOR=0 (dev) · MINOR=2 (busca, export, alertas) · PATCH=0

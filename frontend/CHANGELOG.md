@@ -7,6 +7,19 @@ Versionamento: [docs/VERSIONAMENTO.md](../docs/VERSIONAMENTO.md)
 
 ---
 
+## [0.3.0] - 2026-07-27
+
+> MAJOR=0 (dev) · MINOR=3 (tipos, garantia, histórico) · PATCH=0
+
+### Adicionado
+- Select de tipo de equipamento (notebook, desktop, monitor, etc.)
+- Campos de aquisição, garantia e localização
+- Filtro por tipo na tabela
+- Badge de garantia vencida
+- Botão Histórico com timeline de alterações
+
+---
+
 ## [0.2.0] - 2026-07-27
 
 > MAJOR=0 (dev) · MINOR=2 (busca, export, alertas) · PATCH=0

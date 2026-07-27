@@ -18,9 +18,9 @@
 
 | Componente | Versão | Significado |
 |------------|--------|-------------|
-| Backend | **0.2.0** | dev · Fase 2 |
-| Frontend | **0.2.0** | dev · Fase 2 |
+| Backend | **0.3.0** | dev · Fase 3 |
+| Frontend | **0.3.0** | dev · Fase 3 |
 
 ## Próxima release
 
-**0.3.0** — Tipos de equipamento, garantia e histórico de ativos.
+**1.0.0** — Go-live: estabilização e uso contínuo na empresa.
