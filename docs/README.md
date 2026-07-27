@@ -18,9 +18,9 @@
 
 | Componente | Versão | Significado |
 |------------|--------|-------------|
-| Backend | **0.0.0** | dev · baseline |
-| Frontend | **0.0.0** | dev · baseline |
+| Backend | **0.2.0** | dev · Fase 2 |
+| Frontend | **0.2.0** | dev · Fase 2 |
 
 ## Próxima release
 
-**0.1.0** — Fase 1 (login + deploy). MINOR sobe de 0 → 1.
+**0.3.0** — Tipos de equipamento, garantia e histórico de ativos.

@@ -5,10 +5,19 @@ Versionamento: [docs/VERSIONAMENTO.md](../docs/VERSIONAMENTO.md)
 
 ## [Não publicado]
 
-### Planejado (0.1.0 — Fase 1, MINOR=1)
-- Tela de login e persistência de token
-- URL da API via `VITE_API_URL`
-- Controle de permissões por perfil
+---
+
+## [0.2.0] - 2026-07-27
+
+> MAJOR=0 (dev) · MINOR=2 (busca, export, alertas) · PATCH=0
+
+### Adicionado
+- Campo de busca em ativos e estoque
+- Filtros por status e setor (ativos)
+- Filtro por estoque baixo / OK (estoque)
+- Badge visual "BAIXO" e destaque de linha para itens em alerta
+- Contador de itens com estoque baixo
+- Botão "Exportar CSV" em ambas as telas
 
 ---
 

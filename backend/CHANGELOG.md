@@ -5,10 +5,22 @@ Versionamento: [docs/VERSIONAMENTO.md](../docs/VERSIONAMENTO.md)
 
 ## [Não publicado]
 
-### Planejado (0.1.0 — Fase 1, MINOR=1)
-- Autenticação JWT e proteção de rotas
-- Correção de rotas duplicadas em `ativo.py`
-- Configuração via `.env`
+---
+
+## [0.2.0] - 2026-07-27
+
+> MAJOR=0 (dev) · MINOR=2 (busca, export, alertas) · PATCH=0
+
+### Adicionado
+- Busca e filtros na listagem de ativos (q, status, setor)
+- Busca e filtro de alerta na listagem de estoque
+- Export CSV de ativos (`GET /ativos/export`)
+- Export CSV de estoque (`GET /estoque/export`)
+- Utilitário `app/utils/export.py` com BOM UTF-8 para Excel
+
+### Alterado
+- Listagens retornam até 500 registros por padrão
+- Resposta de estoque inclui `alerta_reposicao` explicitamente
 
 ---
 

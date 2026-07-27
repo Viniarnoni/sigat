@@ -9,7 +9,9 @@ import {
   Menu, 
   User,
   ShieldCheck,
-  Boxes
+  Boxes,
+  Download,
+  Search
 } from 'lucide-react';
 
 interface Ativo {
@@ -31,6 +33,8 @@ interface ItemEstoque {
   id: number;
   item: string;
   quantidade: number;
+  estoque_minimo?: number;
+  alerta_reposicao?: boolean;
   descricao?: string;
 }
 
@@ -55,6 +59,13 @@ export default function App() {
   });
 
   const [backendVersion, setBackendVersion] = useState<string | null>(null);
+
+  const [buscaAtivo, setBuscaAtivo] = useState('');
+  const [filtroStatusAtivo, setFiltroStatusAtivo] = useState('');
+  const [filtroSetorAtivo, setFiltroSetorAtivo] = useState('');
+
+  const [buscaEstoque, setBuscaEstoque] = useState('');
+  const [filtroAlertaEstoque, setFiltroAlertaEstoque] = useState('');
 
   useEffect(() => {
     fetch(`${API_BASE_URL}/version`)
@@ -155,7 +166,7 @@ export default function App() {
           })
         });
         if (response.ok) {
-          alert("Quantidade updated successfully!");
+          alert("Quantidade atualizada com sucesso!");
           setEstoqueForm({ nome: '', quantidade: 0, descricao: '' });
           setEditandoEstoque(null);
           carregarEstoque();
@@ -193,6 +204,43 @@ export default function App() {
       }
     } catch (err) { console.error(err); }
   };
+
+  const exportarCsv = (tipo: 'ativos' | 'estoque') => {
+    const params = new URLSearchParams();
+    if (tipo === 'ativos') {
+      if (buscaAtivo) params.set('q', buscaAtivo);
+      if (filtroStatusAtivo) params.set('status', filtroStatusAtivo);
+      if (filtroSetorAtivo) params.set('setor', filtroSetorAtivo);
+      window.open(`${API_BASE_URL}/api/v1/ativos/export?${params}`, '_blank');
+    } else {
+      if (buscaEstoque) params.set('q', buscaEstoque);
+      if (filtroAlertaEstoque === 'baixo') params.set('alerta_reposicao', 'true');
+      window.open(`${API_BASE_URL}/api/v1/estoque/export?${params}`, '_blank');
+    }
+  };
+
+  const ativosFiltrados = ativos.filter(a => {
+    if (buscaAtivo) {
+      const termo = buscaAtivo.toLowerCase();
+      const campos = [a.patrimonio, a.equipamento, a.usuario_responsavel, a.responsavel, a.setor];
+      if (!campos.some(v => v?.toLowerCase().includes(termo))) return false;
+    }
+    if (filtroStatusAtivo && a.status !== filtroStatusAtivo) return false;
+    if (filtroSetorAtivo && !a.setor.toLowerCase().includes(filtroSetorAtivo.toLowerCase())) return false;
+    return true;
+  });
+
+  const estoqueFiltrado = estoque.filter(item => {
+    if (buscaEstoque) {
+      const termo = buscaEstoque.toLowerCase();
+      if (!item.item.toLowerCase().includes(termo) && !item.descricao?.toLowerCase().includes(termo)) return false;
+    }
+    if (filtroAlertaEstoque === 'baixo' && !item.alerta_reposicao) return false;
+    if (filtroAlertaEstoque === 'ok' && item.alerta_reposicao) return false;
+    return true;
+  });
+
+  const alertasEstoque = estoque.filter(i => i.alerta_reposicao).length;
 
   // Mapeia o rótulo amigável da seção ativa no Header
   const getTituloAba = () => {
@@ -356,8 +404,32 @@ export default function App() {
                 )}
               </form>
 
-              <h3 style={{ color: '#ffffff', fontSize: '20px', marginBottom: '15px', fontWeight: '600' }}>Inventário Cadastrado</h3>
-              {loadingAtivos ? <p style={{ color: '#64748b' }}>Carregando...</p> : (
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '15px', flexWrap: 'wrap', gap: '12px' }}>
+                <h3 style={{ color: '#ffffff', fontSize: '20px', margin: 0, fontWeight: '600' }}>
+                  Inventário Cadastrado {ativosFiltrados.length !== ativos.length && `(${ativosFiltrados.length}/${ativos.length})`}
+                </h3>
+                <button onClick={() => exportarCsv('ativos')} style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '8px 14px', backgroundColor: '#1e293b', color: '#38bdf8', border: '1px solid #334155', borderRadius: '6px', cursor: 'pointer', fontSize: '13px' }}>
+                  <Download size={14} /> Exportar CSV
+                </button>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr', gap: '12px', marginBottom: '20px' }}>
+                <div style={{ position: 'relative' }}>
+                  <Search size={16} color="#64748b" style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)' }} />
+                  <input type="text" placeholder="Buscar patrimônio, equipamento, responsável..." value={buscaAtivo} onChange={e => setBuscaAtivo(e.target.value)} style={{ width: '100%', padding: '10px 10px 10px 36px', backgroundColor: '#13151a', border: '1px solid #1f232b', borderRadius: '6px', color: '#fff', boxSizing: 'border-box' }} />
+                </div>
+                <select value={filtroStatusAtivo} onChange={e => setFiltroStatusAtivo(e.target.value)} style={{ padding: '10px', backgroundColor: '#13151a', border: '1px solid #1f232b', borderRadius: '6px', color: '#fff' }}>
+                  <option value="">Todos os status</option>
+                  <option value="EM_USO">Em Uso</option>
+                  <option value="DISPONIVEL">Disponível</option>
+                  <option value="MANUTENCAO">Manutenção</option>
+                </select>
+                <input type="text" placeholder="Filtrar setor..." value={filtroSetorAtivo} onChange={e => setFiltroSetorAtivo(e.target.value)} style={{ padding: '10px', backgroundColor: '#13151a', border: '1px solid #1f232b', borderRadius: '6px', color: '#fff', boxSizing: 'border-box' }} />
+              </div>
+
+              {loadingAtivos ? <p style={{ color: '#64748b' }}>Carregando...</p> : ativosFiltrados.length === 0 ? (
+                <p style={{ color: '#64748b' }}>Nenhuma máquina encontrada.</p>
+              ) : (
                 <div style={{ overflowX: 'auto', borderRadius: '12px', border: '1px solid #1f232b' }}>
                   <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', backgroundColor: '#13151a' }}>
                     <thead>
@@ -372,7 +444,7 @@ export default function App() {
                       </tr>
                     </thead>
                     <tbody>
-                      {ativos.map(a => (
+                      {ativosFiltrados.map(a => (
                         <tr key={a.id} style={{ borderBottom: '1px solid #1f232b' }}>
                           <td style={{ padding: '14px 16px', fontWeight: 'bold', color: '#38bdf8' }}>{a.patrimonio}</td>
                           <td style={{ padding: '14px 16px', color: '#e2e8f0' }}>{a.equipamento}</td>
@@ -426,8 +498,37 @@ export default function App() {
                 )}
               </form>
 
-              <h3 style={{ color: '#ffffff', fontSize: '20px', marginBottom: '15px', fontWeight: '600' }}>Itens em Estoque</h3>
-              {loadingEstoque ? <p style={{ color: '#64748b' }}>Carregando...</p> : (
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '15px', flexWrap: 'wrap', gap: '12px' }}>
+                <div>
+                  <h3 style={{ color: '#ffffff', fontSize: '20px', margin: 0, fontWeight: '600' }}>
+                    Itens em Estoque {estoqueFiltrado.length !== estoque.length && `(${estoqueFiltrado.length}/${estoque.length})`}
+                  </h3>
+                  {alertasEstoque > 0 && (
+                    <span style={{ fontSize: '12px', color: '#f59e0b', fontWeight: '600' }}>
+                      {alertasEstoque} item(ns) com estoque baixo
+                    </span>
+                  )}
+                </div>
+                <button onClick={() => exportarCsv('estoque')} style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '8px 14px', backgroundColor: '#1e293b', color: '#38bdf8', border: '1px solid #334155', borderRadius: '6px', cursor: 'pointer', fontSize: '13px' }}>
+                  <Download size={14} /> Exportar CSV
+                </button>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '12px', marginBottom: '20px' }}>
+                <div style={{ position: 'relative' }}>
+                  <Search size={16} color="#64748b" style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)' }} />
+                  <input type="text" placeholder="Buscar item ou descrição..." value={buscaEstoque} onChange={e => setBuscaEstoque(e.target.value)} style={{ width: '100%', padding: '10px 10px 10px 36px', backgroundColor: '#13151a', border: '1px solid #1f232b', borderRadius: '6px', color: '#fff', boxSizing: 'border-box' }} />
+                </div>
+                <select value={filtroAlertaEstoque} onChange={e => setFiltroAlertaEstoque(e.target.value)} style={{ padding: '10px', backgroundColor: '#13151a', border: '1px solid #1f232b', borderRadius: '6px', color: '#fff' }}>
+                  <option value="">Todos os itens</option>
+                  <option value="baixo">Estoque baixo</option>
+                  <option value="ok">Estoque OK</option>
+                </select>
+              </div>
+
+              {loadingEstoque ? <p style={{ color: '#64748b' }}>Carregando...</p> : estoqueFiltrado.length === 0 ? (
+                <p style={{ color: '#64748b' }}>Nenhum item encontrado.</p>
+              ) : (
                 <div style={{ overflowX: 'auto', borderRadius: '12px', border: '1px solid #1f232b' }}>
                   <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', backgroundColor: '#13151a' }}>
                     <thead>
@@ -440,11 +541,21 @@ export default function App() {
                       </tr>
                     </thead>
                     <tbody>
-                      {estoque.map(item => (
-                        <tr key={item.id} style={{ borderBottom: '1px solid #1f232b' }}>
+                      {estoqueFiltrado.map(item => (
+                        <tr key={item.id} style={{ borderBottom: '1px solid #1f232b', backgroundColor: item.alerta_reposicao ? '#1a1208' : 'transparent' }}>
                           <td style={{ padding: '14px 16px', fontWeight: 'bold', color: '#64748b' }}>#{item.id}</td>
-                          <td style={{ padding: '14px 16px', fontWeight: '500', color: '#e2e8f0' }}>{item.item}</td>
-                          <td style={{ padding: '14px 16px', fontWeight: 'bold', color: '#10b981' }}>{item.quantidade} un</td>
+                          <td style={{ padding: '14px 16px', fontWeight: '500', color: '#e2e8f0' }}>
+                            {item.item}
+                            {item.alerta_reposicao && (
+                              <span style={{ marginLeft: '8px', padding: '2px 6px', borderRadius: '4px', fontSize: '10px', fontWeight: 'bold', backgroundColor: '#78350f', color: '#fbbf24' }}>BAIXO</span>
+                            )}
+                          </td>
+                          <td style={{ padding: '14px 16px', fontWeight: 'bold', color: item.alerta_reposicao ? '#f59e0b' : '#10b981' }}>
+                            {item.quantidade} un
+                            {item.estoque_minimo != null && (
+                              <span style={{ fontSize: '11px', color: '#64748b', fontWeight: 'normal', marginLeft: '6px' }}>(mín: {item.estoque_minimo})</span>
+                            )}
+                          </td>
                           <td style={{ padding: '14px 16px', color: '#94a3b8' }}>{item.descricao || '—'}</td>
                           <td style={{ padding: '14px 16px' }}>
                             <button onClick={() => { setEditandoEstoque(item); setEstoqueForm({ nome: item.item, quantidade: item.quantidade, descricao: '' }); }} style={{ padding: '4px 10px', marginRight: '6px', backgroundColor: '#f59e0b', border: 'none', borderRadius: '4px', color: '#000', cursor: 'pointer', fontWeight: 'bold', fontSize: '12px' }}>Qtd</button>
