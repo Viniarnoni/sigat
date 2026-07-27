@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 
 from app.models.ativo import Ativo
 from app.models.estoque import Estoque
+from app.repositories.ordem_servico_repository import ordem_servico_repository
 from app.schemas.dashboard import DashboardResumo
 
 
@@ -44,6 +45,7 @@ class DashboardService:
             total_itens_estoque=len(itens),
             alertas_reposicao=len(baixo),
             itens_estoque_baixo=baixo,
+            ordens_abertas=ordem_servico_repository.count_abertas(db),
         )
 
 

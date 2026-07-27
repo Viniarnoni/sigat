@@ -64,7 +64,11 @@ def atualizar_quantidade(item_id: int, dados: EstoqueUpdate, db: Session = Depen
         raise HTTPException(status_code=400, detail="Quantidade é obrigatória.")
     justificativa = dados.justificativa or "Ajuste manual de saldo via painel"
     item = estoque_service.atualizar_quantidade(
-        db, item_id=item_id, nova_qtd=dados.quantidade, justificativa=justificativa
+        db,
+        item_id=item_id,
+        nova_qtd=dados.quantidade,
+        justificativa=justificativa,
+        estoque_minimo=dados.estoque_minimo,
     )
     return EstoqueResponse(
         id=item.id,

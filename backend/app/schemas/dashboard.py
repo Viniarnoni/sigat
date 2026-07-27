@@ -11,3 +11,4 @@ class DashboardResumo(BaseModel):
     total_itens_estoque: int
     alertas_reposicao: int
     itens_estoque_baixo: List[str]
+    ordens_abertas: int = 0

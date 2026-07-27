@@ -11,7 +11,7 @@ def test_root():
     assert response.status_code == 200
     data = response.json()
     assert "version" in data
-    assert data["version"] == "1.0.0"
+    assert data["version"] == "1.1.1"
 
 
 def test_health():
@@ -24,5 +24,5 @@ def test_version():
     response = client.get("/version")
     assert response.status_code == 200
     data = response.json()
-    assert data["backend"] == "1.0.0"
+    assert data["backend"] == "1.1.1"
     assert data["api"] == "v1"

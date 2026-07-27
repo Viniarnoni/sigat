@@ -21,13 +21,20 @@ class EstoqueService:
         return estoque_repository.create(db, obj_in=item_in)
 
     def atualizar_quantidade(
-        self, db: Session, item_id: int, nova_qtd: int, justificativa: str = "Ajuste manual"
+        self,
+        db: Session,
+        item_id: int,
+        nova_qtd: int,
+        justificativa: str = "Ajuste manual",
+        estoque_minimo: Optional[int] = None,
     ):
         db_item = estoque_repository.get(db, id=item_id)
         if not db_item:
             raise HTTPException(status_code=404, detail="Item não encontrado no estoque.")
         if nova_qtd < 0:
             raise HTTPException(status_code=400, detail="A quantidade não pode ser negativa.")
+        if estoque_minimo is not None and estoque_minimo < 0:
+            raise HTTPException(status_code=400, detail="Estoque mínimo não pode ser negativo.")
 
         qtd_antiga = db_item.quantidade
         diferenca = nova_qtd - qtd_antiga
@@ -43,6 +50,8 @@ class EstoqueService:
             HistoricoRepository.criar_registro(db, schema=schema_historico)
 
         db_item.quantidade = nova_qtd
+        if estoque_minimo is not None:
+            db_item.estoque_minimo = estoque_minimo
         db.commit()
         db.refresh(db_item)
         return db_item

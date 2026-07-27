@@ -7,6 +7,33 @@ Versionamento: [docs/VERSIONAMENTO.md](../docs/VERSIONAMENTO.md)
 
 ---
 
+## [1.1.1] - 2026-07-27
+
+> MAJOR=1 · MINOR=1 · PATCH=1
+
+### Adicionado
+- Status **Estoque** no formulário e filtros de ativos
+- Campo **Estoque mínimo** editável no formulário de estoque
+- Toasts de feedback no lugar de `alert()`
+- Modal para concluir ordem de serviço (substitui `prompt()`)
+
+### Corrigido
+- Fluxo de conclusão de OS reflete status anterior do ativo (ex.: volta para Estoque)
+
+---
+
+## [1.1.0] - 2026-07-27
+
+> MAJOR=1 (produção) · MINOR=1 (manutenção) · PATCH=0
+
+### Adicionado
+- Tela de Ordens de Serviço (aba Manutenção)
+- Botão OS nos ativos para abrir chamado rápido
+- Fluxo: Aberta → Em andamento → Concluída / Cancelada
+- Card "OS Abertas" no dashboard
+
+---
+
 ## [1.0.0] - 2026-07-27
 
 > MAJOR=1 (produção) · MINOR=0 · PATCH=0 — go-live

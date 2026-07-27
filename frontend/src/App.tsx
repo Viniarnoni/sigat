@@ -32,6 +32,31 @@ const LABEL_CAMPO: Record<string, string> = {
   localizacao: 'Localização',
 };
 
+const STATUS_OS = [
+  { value: 'ABERTA', label: 'Aberta', cor: '#f59e0b', bg: '#78350f' },
+  { value: 'EM_ANDAMENTO', label: 'Em andamento', cor: '#38bdf8', bg: '#0c4a6e' },
+  { value: 'CONCLUIDA', label: 'Concluída', cor: '#10b981', bg: '#064e3b' },
+  { value: 'CANCELADA', label: 'Cancelada', cor: '#94a3b8', bg: '#1e293b' },
+];
+
+const PRIORIDADES_OS = [
+  { value: 'BAIXA', label: 'Baixa' },
+  { value: 'MEDIA', label: 'Média' },
+  { value: 'ALTA', label: 'Alta' },
+];
+
+const formEstoqueVazio = () => ({ nome: '', quantidade: 0, estoque_minimo: 5, descricao: '' });
+
+interface Toast {
+  id: number;
+  msg: string;
+  tipo: 'ok' | 'erro';
+}
+
+const formOsVazio = () => ({
+  ativo_id: '', titulo: '', descricao: '', prioridade: 'MEDIA', responsavel: ''
+});
+
 const formAtivoVazio = () => ({
   tipo: 'NOTEBOOK', equipamento: '', responsavel: '', setor: '', localizacao: '',
   status: 'EM_USO', data_aquisicao: '', data_garantia: '',
@@ -92,6 +117,22 @@ interface DashboardResumo {
   total_itens_estoque: number;
   alertas_reposicao: number;
   itens_estoque_baixo: string[];
+  ordens_abertas?: number;
+}
+
+interface OrdemServico {
+  id: number;
+  ativo_id: number;
+  titulo: string;
+  descricao?: string;
+  status: string;
+  prioridade: string;
+  responsavel?: string;
+  solucao?: string;
+  data_abertura: string;
+  data_conclusao?: string;
+  ativo_patrimonio?: string;
+  ativo_equipamento?: string;
 }
 
 type AbaType = 'dashboard' | 'ativos' | 'estoque' | 'manutencao' | 'compras';
@@ -107,9 +148,7 @@ export default function App() {
   const [estoque, setEstoque] = useState<ItemEstoque[]>([]);
   const [loadingEstoque, setLoadingEstoque] = useState(true);
   const [editandoEstoque, setEditandoEstoque] = useState<ItemEstoque | null>(null);
-  const [estoqueForm, setEstoqueForm] = useState({
-    nome: '', quantidade: 0, descricao: ''
-  });
+  const [estoqueForm, setEstoqueForm] = useState(formEstoqueVazio());
 
   const [backendVersion, setBackendVersion] = useState<string | null>(null);
 
@@ -128,6 +167,24 @@ export default function App() {
   const [historicoEstoque, setHistoricoEstoque] = useState<HistoricoEstoque[]>([]);
   const [mostrarHistoricoEstoque, setMostrarHistoricoEstoque] = useState(false);
   const [erroApi, setErroApi] = useState<string | null>(null);
+
+  const [ordens, setOrdens] = useState<OrdemServico[]>([]);
+  const [loadingOrdens, setLoadingOrdens] = useState(true);
+  const [editandoOrdem, setEditandoOrdem] = useState<OrdemServico | null>(null);
+  const [osForm, setOsForm] = useState(formOsVazio());
+  const [buscaOs, setBuscaOs] = useState('');
+  const [filtroStatusOs, setFiltroStatusOs] = useState('');
+  const [filtroPrioridadeOs, setFiltroPrioridadeOs] = useState('');
+
+  const [toasts, setToasts] = useState<Toast[]>([]);
+  const [osParaConcluir, setOsParaConcluir] = useState<OrdemServico | null>(null);
+  const [solucaoOs, setSolucaoOs] = useState('');
+
+  const mostrarToast = (msg: string, tipo: 'ok' | 'erro' = 'ok') => {
+    const id = Date.now();
+    setToasts(prev => [...prev, { id, msg, tipo }]);
+    setTimeout(() => setToasts(prev => prev.filter(t => t.id !== id)), 4000);
+  };
 
   useEffect(() => {
     fetch(`${API_BASE_URL}/version`)
@@ -181,10 +238,19 @@ export default function App() {
     } catch (err) { console.error(err); }
   };
 
+  const carregarOrdens = async () => {
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/v1/manutencao/`);
+      if (response.ok) setOrdens(await response.json());
+    } catch (err) { console.error(err); }
+    finally { setLoadingOrdens(false); }
+  };
+
   useEffect(() => {
     carregarAtivos();
     carregarEstoque();
     carregarDashboard();
+    carregarOrdens();
   }, []);
 
   const handleAtivoSubmit = async (e: React.FormEvent) => {
@@ -215,14 +281,14 @@ export default function App() {
         body: JSON.stringify(dadosParaEnviar)
       });
       if (response.ok) {
-        alert(editandoAtivo ? "Computador atualizado com sucesso!" : "Computador cadastrado com sucesso!");
+        mostrarToast(editandoAtivo ? "Computador atualizado com sucesso!" : "Computador cadastrado com sucesso!");
         setAtivoForm(formAtivoVazio());
         setEditandoAtivo(null);
         carregarAtivos();
         carregarDashboard();
       } else {
         const erro = await response.json();
-        alert("Erro: " + (erro.detail || JSON.stringify(erro)));
+        mostrarToast("Erro: " + (erro.detail || JSON.stringify(erro)), 'erro');
       }
     } catch (err) { console.error(err); }
   };
@@ -232,7 +298,7 @@ export default function App() {
     try {
       const response = await fetch(`${API_BASE_URL}/api/v1/ativos/${id}`, { method: 'DELETE' });
       if (response.ok) {
-        alert("Máquina removida!");
+        mostrarToast("Máquina removida!");
         carregarAtivos();
         carregarDashboard();
       }
@@ -270,6 +336,105 @@ export default function App() {
 
   const garantiaExpirada = (data?: string) => data ? new Date(data) < new Date() : false;
 
+  const labelStatusOs = (status: string) => STATUS_OS.find(s => s.value === status)?.label ?? status;
+  const estiloStatusOs = (status: string) => STATUS_OS.find(s => s.value === status) ?? STATUS_OS[0];
+
+  const abrirOsParaAtivo = (ativo: Ativo) => {
+    setOsForm({ ...formOsVazio(), ativo_id: String(ativo.id), titulo: `Manutenção — ${ativo.equipamento}` });
+    setEditandoOrdem(null);
+    setAbaAtiva('manutencao');
+  };
+
+  const handleOsSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const payload = {
+      ativo_id: parseInt(osForm.ativo_id),
+      titulo: osForm.titulo.trim(),
+      descricao: osForm.descricao.trim() || null,
+      prioridade: osForm.prioridade,
+      responsavel: osForm.responsavel.trim() || null,
+    };
+    try {
+      const url = editandoOrdem
+        ? `${API_BASE_URL}/api/v1/manutencao/${editandoOrdem.id}`
+        : `${API_BASE_URL}/api/v1/manutencao/`;
+      const response = await fetch(url, {
+        method: editandoOrdem ? 'PUT' : 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      if (response.ok) {
+        mostrarToast(editandoOrdem ? 'Ordem atualizada!' : 'Ordem de serviço aberta!');
+        setOsForm(formOsVazio());
+        setEditandoOrdem(null);
+        carregarOrdens();
+        carregarAtivos();
+        carregarDashboard();
+      } else {
+        const erro = await response.json();
+        mostrarToast('Erro: ' + (erro.detail || JSON.stringify(erro)), 'erro');
+      }
+    } catch (err) { console.error(err); }
+  };
+
+  const executarAtualizacaoOs = async (os: OrdemServico, novoStatus: string, solucao: string | null) => {
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/v1/manutencao/${os.id}/status`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: novoStatus, solucao }),
+      });
+      if (response.ok) {
+        mostrarToast('Status da OS atualizado!');
+        carregarOrdens();
+        carregarAtivos();
+        carregarDashboard();
+      } else {
+        const erro = await response.json();
+        mostrarToast('Erro: ' + (erro.detail || JSON.stringify(erro)), 'erro');
+      }
+    } catch (err) { console.error(err); }
+  };
+
+  const atualizarStatusOs = async (os: OrdemServico, novoStatus: string) => {
+    if (novoStatus === 'CONCLUIDA') {
+      setOsParaConcluir(os);
+      setSolucaoOs('');
+      return;
+    }
+    await executarAtualizacaoOs(os, novoStatus, null);
+  };
+
+  const confirmarConclusaoOs = async () => {
+    if (!osParaConcluir) return;
+    await executarAtualizacaoOs(osParaConcluir, 'CONCLUIDA', solucaoOs.trim() || null);
+    setOsParaConcluir(null);
+    setSolucaoOs('');
+  };
+
+  const deletarOrdem = async (id: number) => {
+    if (!confirm('Excluir esta ordem de serviço?')) return;
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/v1/manutencao/${id}`, { method: 'DELETE' });
+      if (response.ok) {
+        carregarOrdens();
+        carregarAtivos();
+        carregarDashboard();
+      }
+    } catch (err) { console.error(err); }
+  };
+
+  const iniciarEdicaoOrdem = (os: OrdemServico) => {
+    setEditandoOrdem(os);
+    setOsForm({
+      ativo_id: String(os.ativo_id),
+      titulo: os.titulo,
+      descricao: os.descricao || '',
+      prioridade: os.prioridade,
+      responsavel: os.responsavel || '',
+    });
+  };
+
   const handleEstoqueSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
@@ -279,12 +444,13 @@ export default function App() {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             quantidade: estoqueForm.quantidade,
+            estoque_minimo: estoqueForm.estoque_minimo,
             justificativa: "Ajuste manual via painel"
           })
         });
         if (response.ok) {
-          alert("Quantidade atualizada com sucesso!");
-          setEstoqueForm({ nome: '', quantidade: 0, descricao: '' });
+          mostrarToast("Quantidade atualizada com sucesso!");
+          setEstoqueForm(formEstoqueVazio());
           setEditandoEstoque(null);
           carregarEstoque();
           carregarDashboard();
@@ -293,6 +459,7 @@ export default function App() {
         const dadosEstoque = {
           item: estoqueForm.nome,
           quantidade: estoqueForm.quantidade,
+          estoque_minimo: estoqueForm.estoque_minimo,
           descricao: estoqueForm.descricao.trim() || null
         };
         const response = await fetch(`${API_BASE_URL}/api/v1/estoque/`, {
@@ -301,13 +468,13 @@ export default function App() {
           body: JSON.stringify(dadosEstoque)
         });
         if (response.ok) {
-          alert("Item adicionado ao estoque!");
-          setEstoqueForm({ nome: '', quantidade: 0, descricao: '' });
+          mostrarToast("Item adicionado ao estoque!");
+          setEstoqueForm(formEstoqueVazio());
           carregarEstoque();
           carregarDashboard();
         } else {
           const erroJson = await response.json();
-          alert("Erro no Estoque: " + JSON.stringify(erroJson.detail || erroJson));
+          mostrarToast("Erro no Estoque: " + JSON.stringify(erroJson.detail || erroJson), 'erro');
         }
       }
     } catch (err) { console.error(err); }
@@ -318,7 +485,7 @@ export default function App() {
     try {
       const response = await fetch(`${API_BASE_URL}/api/v1/estoque/${id}`, { method: 'DELETE' });
       if (response.ok) {
-        alert("Insumo removido do estoque!");
+        mostrarToast("Insumo removido do estoque!");
         carregarEstoque();
         carregarDashboard();
       }
@@ -364,6 +531,18 @@ export default function App() {
 
   const alertasEstoque = estoque.filter(i => i.alerta_reposicao).length;
   const ativosGarantiaVencida = ativos.filter(a => garantiaExpirada(a.data_garantia));
+  const ordensAbertas = ordens.filter(o => o.status === 'ABERTA' || o.status === 'EM_ANDAMENTO').length;
+
+  const ordensFiltradas = ordens.filter(o => {
+    if (buscaOs) {
+      const termo = buscaOs.toLowerCase();
+      const campos = [o.titulo, o.descricao, o.responsavel, o.ativo_patrimonio, o.ativo_equipamento];
+      if (!campos.some(v => v?.toLowerCase().includes(termo))) return false;
+    }
+    if (filtroStatusOs && o.status !== filtroStatusOs) return false;
+    if (filtroPrioridadeOs && o.prioridade !== filtroPrioridadeOs) return false;
+    return true;
+  });
 
   const cardStyle = { backgroundColor: '#13151a', border: '1px solid #1f232b', borderRadius: '12px', padding: '20px' };
 
@@ -421,7 +600,7 @@ export default function App() {
 
           <button onClick={() => setAbaAtiva('manutencao')} style={{
             display: 'flex', alignItems: 'center', gap: '12px', width: '100%', padding: '12px', border: 'none', borderRadius: '8px', cursor: 'pointer', fontSize: '14px', fontWeight: '500', transition: 'all 0.2s',
-            backgroundColor: abaAtiva === 'manutencao' ? '#1e222b' : 'transparent', color: abaAtiva === 'manutencao' ? '#94a3b8' : '#94a3b8'
+            backgroundColor: abaAtiva === 'manutencao' ? '#1e222b' : 'transparent', color: abaAtiva === 'manutencao' ? '#38bdf8' : '#94a3b8'
           }}>
             <Wrench size={18} /> Manutenção
           </button>
@@ -480,6 +659,7 @@ export default function App() {
                 {[
                   { label: 'Total de Ativos', valor: resumoDashboard?.total_ativos ?? ativos.length, cor: '#38bdf8' },
                   { label: 'Em Uso', valor: resumoDashboard?.ativos_por_status?.EM_USO ?? ativos.filter(a => a.status === 'EM_USO').length, cor: '#10b981' },
+                  { label: 'OS Abertas', valor: resumoDashboard?.ordens_abertas ?? ordensAbertas, cor: '#a78bfa' },
                   { label: 'Alertas Estoque', valor: resumoDashboard?.alertas_reposicao ?? alertasEstoque, cor: '#f59e0b' },
                   { label: 'Garantias Vencidas', valor: resumoDashboard?.garantias_vencidas ?? ativosGarantiaVencida.length, cor: '#ef4444' },
                 ].map(card => (
@@ -537,6 +717,7 @@ export default function App() {
               <div style={{ display: 'flex', gap: '12px', marginTop: '24px' }}>
                 <button onClick={() => setAbaAtiva('ativos')} style={{ padding: '10px 20px', backgroundColor: '#3b82f6', border: 'none', borderRadius: '6px', color: '#fff', cursor: 'pointer', fontWeight: '600' }}>Ver Ativos</button>
                 <button onClick={() => setAbaAtiva('estoque')} style={{ padding: '10px 20px', backgroundColor: '#1e293b', border: '1px solid #334155', borderRadius: '6px', color: '#94a3b8', cursor: 'pointer', fontWeight: '500' }}>Ver Estoque</button>
+                <button onClick={() => setAbaAtiva('manutencao')} style={{ padding: '10px 20px', backgroundColor: '#1e293b', border: '1px solid #334155', borderRadius: '6px', color: '#94a3b8', cursor: 'pointer', fontWeight: '500' }}>Ver Manutenção</button>
               </div>
             </div>
           )}
@@ -576,6 +757,7 @@ export default function App() {
                     <select value={ativoForm.status} onChange={e => setAtivoForm({...ativoForm, status: e.target.value})} style={{ width: '100%', padding: '10px', backgroundColor: '#0f1115', border: '1px solid #1f232b', borderRadius: '6px', color: '#fff', boxSizing: 'border-box' }}>
                       <option value="EM_USO">Em Uso</option>
                       <option value="DISPONIVEL">Disponível</option>
+                      <option value="ESTOQUE">Estoque</option>
                       <option value="MANUTENCAO">Manutenção</option>
                     </select>
                   </div>
@@ -644,6 +826,7 @@ export default function App() {
                   <option value="">Todos os status</option>
                   <option value="EM_USO">Em Uso</option>
                   <option value="DISPONIVEL">Disponível</option>
+                  <option value="ESTOQUE">Estoque</option>
                   <option value="MANUTENCAO">Manutenção</option>
                 </select>
                 <input type="text" placeholder="Filtrar setor..." value={filtroSetorAtivo} onChange={e => setFiltroSetorAtivo(e.target.value)} style={{ padding: '10px', backgroundColor: '#13151a', border: '1px solid #1f232b', borderRadius: '6px', color: '#fff', boxSizing: 'border-box' }} />
@@ -713,6 +896,7 @@ export default function App() {
                             <span style={{ padding: '4px 8px', borderRadius: '6px', fontSize: '11px', fontWeight: 'bold', backgroundColor: '#0c4a6e', color: '#38bdf8' }}>{a.status}</span>
                           </td>
                           <td style={{ padding: '14px 16px' }}>
+                            <button onClick={() => abrirOsParaAtivo(a)} style={{ padding: '4px 10px', marginRight: '6px', backgroundColor: '#7c3aed', border: 'none', borderRadius: '4px', color: '#fff', cursor: 'pointer', fontWeight: 'bold', fontSize: '12px' }}>OS</button>
                             <button onClick={() => verHistoricoAtivo(a)} style={{ padding: '4px 10px', marginRight: '6px', backgroundColor: '#6366f1', border: 'none', borderRadius: '4px', color: '#fff', cursor: 'pointer', fontWeight: 'bold', fontSize: '12px' }}>Hist</button>
                             <button onClick={() => iniciarEdicaoAtivo(a)} style={{ padding: '4px 10px', marginRight: '6px', backgroundColor: '#f59e0b', border: 'none', borderRadius: '4px', color: '#000', cursor: 'pointer', fontWeight: 'bold', fontSize: '12px' }}>Editar</button>
                             <button onClick={() => deletarAtivo(a.id)} style={{ padding: '4px 10px', backgroundColor: '#ef4444', border: 'none', borderRadius: '4px', color: '#fff', cursor: 'pointer', fontSize: '12px' }}>Excluir</button>
@@ -731,7 +915,7 @@ export default function App() {
             <div>
               <form onSubmit={handleEstoqueSubmit} style={{ backgroundColor: '#13151a', padding: '25px', borderRadius: '12px', border: '1px solid #1f232b', marginBottom: '35px' }}>
                 <h3 style={{ color: '#38bdf8', marginTop: 0, marginBottom: '20px', fontSize: '20px', fontWeight: '600' }}>{editandoEstoque ? "🔄 Ajustar Saldo de Estoque" : "Adicionar Item ao Estoque"}</h3>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px', marginBottom: '20px' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '20px', marginBottom: '20px' }}>
                   <div>
                     <label style={{ display: 'block', fontSize: '14px', marginBottom: '8px', color: '#94a3b8' }}>Nome do Insumo / Item:</label>
                     <input type="text" value={estoqueForm.nome} onChange={e => setEstoqueForm({...estoqueForm, nome: e.target.value})} disabled={!!editandoEstoque} required style={{ width: '100%', padding: '10px', backgroundColor: '#0f1115', border: '1px solid #1f232b', borderRadius: '6px', color: '#fff', opacity: editandoEstoque ? 0.5 : 1, boxSizing: 'border-box' }} />
@@ -739,6 +923,10 @@ export default function App() {
                   <div>
                     <label style={{ display: 'block', fontSize: '14px', marginBottom: '8px', color: '#94a3b8' }}>{editandoEstoque ? "Nova Quantidade Geral:" : "Quantidade Inicial:"}</label>
                     <input type="number" value={estoqueForm.quantidade} onChange={e => setEstoqueForm({...estoqueForm, quantidade: parseInt(e.target.value) || 0})} required style={{ width: '100%', padding: '10px', backgroundColor: '#0f1115', border: '1px solid #1f232b', borderRadius: '6px', color: '#fff', boxSizing: 'border-box' }} />
+                  </div>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '14px', marginBottom: '8px', color: '#94a3b8' }}>Estoque Mínimo:</label>
+                    <input type="number" min={0} value={estoqueForm.estoque_minimo} onChange={e => setEstoqueForm({...estoqueForm, estoque_minimo: parseInt(e.target.value) || 0})} required style={{ width: '100%', padding: '10px', backgroundColor: '#0f1115', border: '1px solid #1f232b', borderRadius: '6px', color: '#fff', boxSizing: 'border-box' }} />
                   </div>
                 </div>
 
@@ -753,7 +941,7 @@ export default function App() {
                   {editandoEstoque ? "Confirmar Novo Saldo" : "Cadastrar no Estoque"}
                 </button>
                 {editandoEstoque && (
-                  <button type="button" onClick={() => { setEditandoEstoque(null); setEstoqueForm({ nome: '', quantidade: 0, descricao: '' }); }} style={{ padding: '12px 24px', backgroundColor: '#475569', color: '#fff', border: 'none', borderRadius: '6px', cursor: 'pointer' }}>Cancelar</button>
+                  <button type="button" onClick={() => { setEditandoEstoque(null); setEstoqueForm(formEstoqueVazio()); }} style={{ padding: '12px 24px', backgroundColor: '#475569', color: '#fff', border: 'none', borderRadius: '6px', cursor: 'pointer' }}>Cancelar</button>
                 )}
               </form>
 
@@ -854,7 +1042,7 @@ export default function App() {
                           </td>
                           <td style={{ padding: '14px 16px', color: '#94a3b8' }}>{item.descricao || '—'}</td>
                           <td style={{ padding: '14px 16px' }}>
-                            <button onClick={() => { setEditandoEstoque(item); setEstoqueForm({ nome: item.item, quantidade: item.quantidade, descricao: '' }); }} style={{ padding: '4px 10px', marginRight: '6px', backgroundColor: '#f59e0b', border: 'none', borderRadius: '4px', color: '#000', cursor: 'pointer', fontWeight: 'bold', fontSize: '12px' }}>Qtd</button>
+                            <button onClick={() => { setEditandoEstoque(item); setEstoqueForm({ nome: item.item, quantidade: item.quantidade, estoque_minimo: item.estoque_minimo ?? 5, descricao: '' }); }} style={{ padding: '4px 10px', marginRight: '6px', backgroundColor: '#f59e0b', border: 'none', borderRadius: '4px', color: '#000', cursor: 'pointer', fontWeight: 'bold', fontSize: '12px' }}>Qtd</button>
                             <button onClick={() => deletarEstoque(item.id)} style={{ padding: '4px 10px', backgroundColor: '#ef4444', border: 'none', borderRadius: '4px', color: '#fff', cursor: 'pointer', fontSize: '12px' }}>Excluir</button>
                           </td>
                         </tr>
@@ -866,8 +1054,134 @@ export default function App() {
             </div>
           )}
 
-          {/* ABAS FUTURAS: PROVISÓRIAS EM BREVE */}
-          {(abaAtiva === 'manutencao' || abaAtiva === 'compras') && (
+          {/* ABA: MANUTENÇÃO */}
+          {abaAtiva === 'manutencao' && (
+            <div>
+              <form onSubmit={handleOsSubmit} style={{ backgroundColor: '#13151a', padding: '25px', borderRadius: '12px', border: '1px solid #1f232b', marginBottom: '35px' }}>
+                <h3 style={{ color: '#38bdf8', marginTop: 0, marginBottom: '20px', fontSize: '20px', fontWeight: '600' }}>
+                  {editandoOrdem ? 'Editar Ordem de Serviço' : 'Abrir Nova Ordem de Serviço'}
+                </h3>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '20px', marginBottom: '20px' }}>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '14px', marginBottom: '8px', color: '#94a3b8' }}>Ativo / Máquina:</label>
+                    <select value={osForm.ativo_id} onChange={e => setOsForm({ ...osForm, ativo_id: e.target.value })} required disabled={!!editandoOrdem} style={{ width: '100%', padding: '10px', backgroundColor: '#0f1115', border: '1px solid #1f232b', borderRadius: '6px', color: '#fff', boxSizing: 'border-box' }}>
+                      <option value="">Selecione...</option>
+                      {ativos.map(a => (
+                        <option key={a.id} value={a.id}>{a.patrimonio} — {a.equipamento}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '14px', marginBottom: '8px', color: '#94a3b8' }}>Título:</label>
+                    <input type="text" value={osForm.titulo} onChange={e => setOsForm({ ...osForm, titulo: e.target.value })} required style={{ width: '100%', padding: '10px', backgroundColor: '#0f1115', border: '1px solid #1f232b', borderRadius: '6px', color: '#fff', boxSizing: 'border-box' }} />
+                  </div>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '14px', marginBottom: '8px', color: '#94a3b8' }}>Prioridade:</label>
+                    <select value={osForm.prioridade} onChange={e => setOsForm({ ...osForm, prioridade: e.target.value })} style={{ width: '100%', padding: '10px', backgroundColor: '#0f1115', border: '1px solid #1f232b', borderRadius: '6px', color: '#fff', boxSizing: 'border-box' }}>
+                      {PRIORIDADES_OS.map(p => <option key={p.value} value={p.value}>{p.label}</option>)}
+                    </select>
+                  </div>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '14px', marginBottom: '8px', color: '#94a3b8' }}>Responsável técnico:</label>
+                    <input type="text" value={osForm.responsavel} onChange={e => setOsForm({ ...osForm, responsavel: e.target.value })} style={{ width: '100%', padding: '10px', backgroundColor: '#0f1115', border: '1px solid #1f232b', borderRadius: '6px', color: '#fff', boxSizing: 'border-box' }} />
+                  </div>
+                </div>
+                <div style={{ marginBottom: '20px' }}>
+                  <label style={{ display: 'block', fontSize: '14px', marginBottom: '8px', color: '#94a3b8' }}>Descrição do problema:</label>
+                  <textarea value={osForm.descricao} onChange={e => setOsForm({ ...osForm, descricao: e.target.value })} rows={3} style={{ width: '100%', padding: '10px', backgroundColor: '#0f1115', border: '1px solid #1f232b', borderRadius: '6px', color: '#fff', boxSizing: 'border-box' }} />
+                </div>
+                <button type="submit" style={{ padding: '12px 24px', backgroundColor: '#3b82f6', color: '#fff', border: 'none', borderRadius: '6px', cursor: 'pointer', fontWeight: '600', marginRight: '10px' }}>
+                  {editandoOrdem ? 'Salvar Alterações' : 'Abrir OS'}
+                </button>
+                {editandoOrdem && (
+                  <button type="button" onClick={() => { setEditandoOrdem(null); setOsForm(formOsVazio()); }} style={{ padding: '12px 24px', backgroundColor: '#475569', color: '#fff', border: 'none', borderRadius: '6px', cursor: 'pointer' }}>Cancelar</button>
+                )}
+              </form>
+
+              <h3 style={{ color: '#ffffff', fontSize: '20px', margin: '0 0 15px', fontWeight: '600' }}>
+                Ordens de Serviço {ordensFiltradas.length !== ordens.length && `(${ordensFiltradas.length}/${ordens.length})`}
+              </h3>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr', gap: '12px', marginBottom: '20px' }}>
+                <div style={{ position: 'relative' }}>
+                  <Search size={16} color="#64748b" style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)' }} />
+                  <input type="text" placeholder="Buscar título, patrimônio, equipamento..." value={buscaOs} onChange={e => setBuscaOs(e.target.value)} style={{ width: '100%', padding: '10px 10px 10px 36px', backgroundColor: '#13151a', border: '1px solid #1f232b', borderRadius: '6px', color: '#fff', boxSizing: 'border-box' }} />
+                </div>
+                <select value={filtroStatusOs} onChange={e => setFiltroStatusOs(e.target.value)} style={{ padding: '10px', backgroundColor: '#13151a', border: '1px solid #1f232b', borderRadius: '6px', color: '#fff' }}>
+                  <option value="">Todos os status</option>
+                  {STATUS_OS.map(s => <option key={s.value} value={s.value}>{s.label}</option>)}
+                </select>
+                <select value={filtroPrioridadeOs} onChange={e => setFiltroPrioridadeOs(e.target.value)} style={{ padding: '10px', backgroundColor: '#13151a', border: '1px solid #1f232b', borderRadius: '6px', color: '#fff' }}>
+                  <option value="">Todas prioridades</option>
+                  {PRIORIDADES_OS.map(p => <option key={p.value} value={p.value}>{p.label}</option>)}
+                </select>
+              </div>
+
+              {loadingOrdens ? <p style={{ color: '#64748b' }}>Carregando...</p> : ordensFiltradas.length === 0 ? (
+                <p style={{ color: '#64748b' }}>Nenhuma ordem de serviço encontrada.</p>
+              ) : (
+                <div style={{ overflowX: 'auto', borderRadius: '12px', border: '1px solid #1f232b' }}>
+                  <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', backgroundColor: '#13151a' }}>
+                    <thead>
+                      <tr style={{ backgroundColor: '#0f1115', borderBottom: '2px solid #1f232b' }}>
+                        <th style={{ padding: '14px 16px', color: '#94a3b8', fontSize: '13px' }}>#</th>
+                        <th style={{ padding: '14px 16px', color: '#94a3b8', fontSize: '13px' }}>Ativo</th>
+                        <th style={{ padding: '14px 16px', color: '#94a3b8', fontSize: '13px' }}>Título</th>
+                        <th style={{ padding: '14px 16px', color: '#94a3b8', fontSize: '13px' }}>Status</th>
+                        <th style={{ padding: '14px 16px', color: '#94a3b8', fontSize: '13px' }}>Prioridade</th>
+                        <th style={{ padding: '14px 16px', color: '#94a3b8', fontSize: '13px' }}>Abertura</th>
+                        <th style={{ padding: '14px 16px', color: '#94a3b8', fontSize: '13px' }}>Ações</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {ordensFiltradas.map(os => {
+                        const st = estiloStatusOs(os.status);
+                        return (
+                          <tr key={os.id} style={{ borderBottom: '1px solid #1f232b' }}>
+                            <td style={{ padding: '14px 16px', color: '#64748b', fontWeight: 'bold' }}>#{os.id}</td>
+                            <td style={{ padding: '14px 16px', fontSize: '13px' }}>
+                              <div style={{ color: '#38bdf8', fontWeight: '600' }}>{os.ativo_patrimonio}</div>
+                              <div style={{ color: '#94a3b8' }}>{os.ativo_equipamento}</div>
+                            </td>
+                            <td style={{ padding: '14px 16px', color: '#e2e8f0' }}>
+                              {os.titulo}
+                              {os.descricao && <div style={{ fontSize: '12px', color: '#64748b', marginTop: '4px' }}>{os.descricao}</div>}
+                              {os.solucao && <div style={{ fontSize: '12px', color: '#10b981', marginTop: '4px' }}>Solução: {os.solucao}</div>}
+                            </td>
+                            <td style={{ padding: '14px 16px' }}>
+                              <span style={{ padding: '4px 8px', borderRadius: '6px', fontSize: '11px', fontWeight: 'bold', backgroundColor: st.bg, color: st.cor }}>{labelStatusOs(os.status)}</span>
+                            </td>
+                            <td style={{ padding: '14px 16px', color: os.prioridade === 'ALTA' ? '#ef4444' : '#94a3b8', fontWeight: os.prioridade === 'ALTA' ? 'bold' : 'normal' }}>
+                              {PRIORIDADES_OS.find(p => p.value === os.prioridade)?.label ?? os.prioridade}
+                            </td>
+                            <td style={{ padding: '14px 16px', fontSize: '12px', color: '#64748b' }}>
+                              {new Date(os.data_abertura).toLocaleDateString('pt-BR')}
+                            </td>
+                            <td style={{ padding: '14px 16px' }}>
+                              {os.status === 'ABERTA' && (
+                                <button onClick={() => atualizarStatusOs(os, 'EM_ANDAMENTO')} style={{ padding: '4px 8px', marginRight: '4px', backgroundColor: '#0c4a6e', border: 'none', borderRadius: '4px', color: '#38bdf8', cursor: 'pointer', fontSize: '11px' }}>Iniciar</button>
+                              )}
+                              {(os.status === 'ABERTA' || os.status === 'EM_ANDAMENTO') && (
+                                <>
+                                  <button onClick={() => atualizarStatusOs(os, 'CONCLUIDA')} style={{ padding: '4px 8px', marginRight: '4px', backgroundColor: '#064e3b', border: 'none', borderRadius: '4px', color: '#10b981', cursor: 'pointer', fontSize: '11px' }}>Concluir</button>
+                                  <button onClick={() => atualizarStatusOs(os, 'CANCELADA')} style={{ padding: '4px 8px', marginRight: '4px', backgroundColor: '#1e293b', border: 'none', borderRadius: '4px', color: '#94a3b8', cursor: 'pointer', fontSize: '11px' }}>Cancelar</button>
+                                </>
+                              )}
+                              <button onClick={() => iniciarEdicaoOrdem(os)} style={{ padding: '4px 8px', marginRight: '4px', backgroundColor: '#f59e0b', border: 'none', borderRadius: '4px', color: '#000', cursor: 'pointer', fontSize: '11px' }}>Editar</button>
+                              <button onClick={() => deletarOrdem(os.id)} style={{ padding: '4px 8px', backgroundColor: '#ef4444', border: 'none', borderRadius: '4px', color: '#fff', cursor: 'pointer', fontSize: '11px' }}>Excluir</button>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* ABA FUTURA: COMPRAS */}
+          {abaAtiva === 'compras' && (
             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '60px', borderRadius: '12px', border: '2px dashed #1f232b', backgroundColor: '#13151a', textAlign: 'center' }}>
               <div style={{ width: '50px', height: '50px', borderRadius: '12px', backgroundColor: '#1e293b', display: 'grid', placeItems: 'center', color: '#3b82f6', marginBottom: '16px' }}>
                 <Boxes size={24} />
@@ -881,6 +1195,37 @@ export default function App() {
 
         </main>
       </div>
+
+      {/* Toasts */}
+      <div style={{ position: 'fixed', bottom: '24px', right: '24px', zIndex: 9999, display: 'flex', flexDirection: 'column', gap: '8px' }}>
+        {toasts.map(t => (
+          <div key={t.id} style={{
+            padding: '12px 20px', borderRadius: '8px', fontSize: '14px', fontWeight: '500',
+            backgroundColor: t.tipo === 'ok' ? '#064e3b' : '#7f1d1d',
+            color: t.tipo === 'ok' ? '#6ee7b7' : '#fca5a5',
+            border: `1px solid ${t.tipo === 'ok' ? '#10b981' : '#ef4444'}`,
+            boxShadow: '0 4px 12px rgba(0,0,0,0.4)',
+          }}>
+            {t.msg}
+          </div>
+        ))}
+      </div>
+
+      {/* Modal concluir OS */}
+      {osParaConcluir && (
+        <div style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(0,0,0,0.6)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 9998 }}>
+          <div style={{ backgroundColor: '#13151a', border: '1px solid #1f232b', borderRadius: '12px', padding: '28px', width: '420px', maxWidth: '90vw' }}>
+            <h3 style={{ margin: '0 0 8px', color: '#38bdf8', fontSize: '18px' }}>Concluir ordem de serviço</h3>
+            <p style={{ margin: '0 0 16px', color: '#94a3b8', fontSize: '13px' }}>{osParaConcluir.titulo}</p>
+            <label style={{ display: 'block', fontSize: '14px', marginBottom: '8px', color: '#94a3b8' }}>Solução aplicada (opcional):</label>
+            <textarea value={solucaoOs} onChange={e => setSolucaoOs(e.target.value)} rows={4} style={{ width: '100%', padding: '10px', backgroundColor: '#0f1115', border: '1px solid #1f232b', borderRadius: '6px', color: '#fff', boxSizing: 'border-box', marginBottom: '20px' }} placeholder="Descreva o que foi feito..." />
+            <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end' }}>
+              <button onClick={() => { setOsParaConcluir(null); setSolucaoOs(''); }} style={{ padding: '10px 20px', backgroundColor: '#475569', color: '#fff', border: 'none', borderRadius: '6px', cursor: 'pointer' }}>Cancelar</button>
+              <button onClick={confirmarConclusaoOs} style={{ padding: '10px 20px', backgroundColor: '#10b981', color: '#fff', border: 'none', borderRadius: '6px', cursor: 'pointer', fontWeight: '600' }}>Confirmar</button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -7,6 +7,32 @@ Versionamento: [docs/VERSIONAMENTO.md](../docs/VERSIONAMENTO.md)
 
 ---
 
+## [1.1.1] - 2026-07-27
+
+> MAJOR=1 · MINOR=1 · PATCH=1
+
+### Adicionado
+- Campo `status_anterior` em ordens de serviço — restaura status original do ativo ao concluir/cancelar OS
+- Script `scripts/start.ps1` para reiniciar o backend sem conflito de porta
+
+### Corrigido
+- Sincronização de status do ativo ao abrir/concluir OS (ativo voltava incorretamente para `EM_USO`)
+- PATCH de estoque aceita `estoque_minimo` editável
+
+---
+
+## [1.1.0] - 2026-07-27
+
+> MAJOR=1 (produção) · MINOR=1 (manutenção) · PATCH=0
+
+### Adicionado
+- Módulo de ordens de serviço (`/api/v1/manutencao`)
+- Vínculo OS ↔ ativo com sincronização automática de status
+- Histórico de status do ativo ao abrir/concluir OS
+- Contador `ordens_abertas` no dashboard
+
+---
+
 ## [1.0.0] - 2026-07-27
 
 > MAJOR=1 (produção) · MINOR=0 · PATCH=0 — go-live

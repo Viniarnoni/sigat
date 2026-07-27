@@ -4,8 +4,8 @@ Sistema interno para inventário de equipamentos, controle de almoxarifado e ges
 
 | Componente | Versão atual | Stack |
 |------------|--------------|-------|
-| **Backend** | `1.0.0` | FastAPI, SQLAlchemy, PostgreSQL, Alembic |
-| **Frontend** | `1.0.0` | React 18, Vite, TypeScript |
+| **Backend** | `1.1.1` | FastAPI, SQLAlchemy, PostgreSQL, Alembic |
+| **Frontend** | `1.1.1` | React 18, Vite, TypeScript |
 
 Versão no formato **`MAJOR.MINOR.PATCH`**: fase do plano = MINOR · produção = MAJOR 1. Ver [docs/VERSIONAMENTO.md](docs/VERSIONAMENTO.md).
 
@@ -47,6 +47,8 @@ PostgreSQL na porta **5434** (`sigat_db` / `postgres` / `rootpassword`).
 cd backend
 pip install -r requirements.txt
 alembic -c alembic.ini upgrade head
+# Ou use o script que encerra instâncias uvicorn antigas:
+# .\scripts\start.ps1
 uvicorn main:app --reload --host 0.0.0.0 --port 8000
 ```
 
@@ -66,12 +68,12 @@ npm run dev
 
 ## Compatibilidade entre versões
 
-O frontend **1.0.x** é compatível com o backend **1.0.x** (mesmo MAJOR).
+O frontend **1.1.x** é compatível com o backend **1.1.x** (mesmo MINOR).
 
-## Status atual (1.0.0)
+## Status atual (1.1.1)
 
-**Leitura:** produção · go-live · uso contínuo na empresa.
+**Leitura:** produção · manutenção + melhorias de UX.
 
-**Funcional:** inventário, estoque, busca/filtros, export CSV, dashboard, históricos, alertas.
+**Funcional:** inventário (status Estoque), estoque com mínimo editável, dashboard, export CSV, históricos, ordens de serviço com restauração de status, toasts e modal de conclusão de OS.
 
-**Próximo passo:** uso diário + backups semanais ([docs/BACKUP.md](docs/BACKUP.md)).
+**Próximo passo (1.2.0):** módulo de compras / solicitações.

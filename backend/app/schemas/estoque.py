@@ -19,6 +19,5 @@ class EstoqueResponse(EstoqueBase):
 
 class EstoqueUpdate(BaseModel):
     quantidade: Optional[int] = None
-    quantidade_minima: Optional[int] = None
-    localizacao: Optional[str] = None
+    estoque_minimo: Optional[int] = None
     justificativa: str | None = "Ajuste manual via painel"
